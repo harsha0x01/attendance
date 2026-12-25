@@ -1,0 +1,10 @@
+# machine-specific / generated files — never upload these
+__pycache__/
+*.pyc
+.DS_Store
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/.idea/
+*.iml

@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NRCM Attendance</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  body {
+    min-height: 100vh; background: #F2F5FA;
+  }
+
+  /* ---------------- full-screen app ---------------- */
+  .phone {
+    width: 100%; height: 100vh; height: 100dvh; background: #F2F5FA;
+  }
+  .phone-screen {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #F2F5FA; display: flex; flex-direction: column; position: relative;
+  }
+  .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .hidden { display: none !important; }
+  .scroll { flex: 1; overflow-y: auto; padding: 12px 12px 26px; }
+  .scroll::-webkit-scrollbar { width: 0; }
+
+  /* ---------------- login screen ---------------- */
+  .app-hero {
+    background: linear-gradient(135deg, #4536A8, #5A48C8); color: #fff;
+    padding: 26px 22px 30px; text-align: center;
+  }
+  .hero-logo {
+    width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,.16);
+    margin: 8px auto 10px; display: flex; align-items: flex-end; justify-content: center;
+    gap: 5px; padding-bottom: 13px; position: relative;
+  }
+  .hero-logo .bar { width: 8px; background: #fff; border-radius: 2px; }
+  .hero-logo .b1 { height: 15px; } .hero-logo .b2 { height: 23px; } .hero-logo .b3 { height: 31px; }
+  .hero-title { font-size: 22px; font-weight: 800; letter-spacing: .2px; }
+  .hero-sub { font-size: 12px; opacity: .85; margin-top: 4px; line-height: 1.5; }
+  .login-card {
+    margin: -16px 18px 0; background: #fff; border-radius: 18px; padding: 20px 18px;
+    box-shadow: 0 12px 30px rgba(69,54,168,.18);
+  }
+  .field {
+    border: 1.6px solid #D8DFEA; border-radius: 12px; padding: 11px 14px; margin-top: 14px;
+    background: #FBFCFE;
+  }
+  .field:focus-within { border-color: #5A48C8; background: #fff; }
+  .field .fl { font-size: 11px; color: #5A48C8; font-weight: 800; letter-spacing: .4px; }
+  .field input::placeholder { color: #9AA3B5; }
+  .field input {
+    width: 100%; border: 0; outline: 0; font-size: 15px; color: #1A2233; margin-top: 3px; background: transparent;
+  }
+  .field .row { display: flex; align-items: center; }
+  .field .row input { flex: 1; }
+  .show-btn { border: 0; background: none; color: #5A48C8; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+  .check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: #44506a; }
+  .check-row input { accent-color: #5A48C8; }
+  .btn-primary {
+    width: 100%; background: linear-gradient(135deg, #4536A8, #5A48C8); color: #fff; border: 0;
+    padding: 15px; border-radius: 13px; font-size: 15.5px; font-weight: 700; margin-top: 16px; cursor: pointer;
+  }
+  .btn-primary:disabled { opacity: .65; cursor: wait; }
+
+
+  .banner {
+    display: none; gap: 8px; background: #FDECEC; border: 1px solid #f0c0c0; color: #B3261E;
+    border-radius: 11px; padding: 11px 13px; margin-top: 12px; font-size: 12px; line-height: 1.45;
+  }
+  .banner.show { display: flex; }
+  .banner.info { background: #E8F1FD; border-color: #c3d9f5; color: #1258a7; }
+
+  /* ---------------- attendance screen ---------------- */
+  .app-bar {
+    background: linear-gradient(90deg, #4536A8, #5A48C8); color: #fff;
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .app-bar .t { font-size: 16px; font-weight: 800; }
+  .app-bar .roll { font-size: 10px; opacity: .85; margin-top: 1px; }
+  .app-bar .actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18);
+    color: #fff; font-size: 19px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,.30); }
+
+  .semester-header {
+    background: linear-gradient(100deg, #4536A8, #5A48C8); color: #fff; border-radius: 14px;
+    padding: 15px 16px; box-shadow: 0 8px 20px rgba(69,54,168,.25);
+  }
+  .semester-header .h { font-size: 14.5px; font-weight: 800; display: flex; gap: 8px; align-items: center; }
+
+  /* month tabs */
+  .month-tabs-wrap { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  .tab-arrow {
+    width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #B9C7DE; background: #fff;
+    color: #5A48C8; font-size: 13px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .month-tabs {
+    display: flex; gap: 16px; overflow-x: auto; flex: 1; padding: 2px 2px 6px; white-space: nowrap;
+  }
+  .month-tabs::-webkit-scrollbar { height: 0; }
+  .month-tab {
+    display: flex; align-items: center; gap: 7px; cursor: pointer; padding-bottom: 6px;
+    border-bottom: 3px solid transparent; flex-shrink: 0;
+  }
+  .month-tab .mname { font-size: 12.5px; font-weight: 700; color: #3D4C66; }
+  .month-tab .badge {
+    color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 9px;
+  }
+  .month-tab.active { border-bottom-color: #5A48C8; }
+  .month-tab.active .mname { color: #4536A8; }
+
+  /* stat cards */
+  .stat-cards { display: flex; gap: 10px; margin-top: 12px; }
+  .stat-card {
+    flex: 1; background: #fff; border-radius: 11px; padding: 11px 12px 13px;
+    border-left: 4px solid #4C5FD5; box-shadow: 0 3px 10px rgba(30,50,120,.10);
+  }
+  .stat-card .l { font-size: 10.5px; font-weight: 700; color: #4A5A75; }
+  .stat-card .v { font-size: 20px; font-weight: 800; margin-top: 6px; }
+
+  /* attendance table */
+  .att-table {
+    margin-top: 13px; border: 1.2px solid #333B4A; border-radius: 8px; overflow: hidden; background: #fff;
+  }
+  .att-table table { width: 100%; border-collapse: collapse; }
+  .att-table th {
+    background: #4356C4; color: #fff; font-size: 11.5px; font-weight: 800; padding: 9px 2px;
+    border: 1.2px solid #333B4A;
+  }
+  .att-table td {
+    border: 1.2px solid #333B4A; padding: 8px 2px; text-align: center; font-size: 11.5px;
+  }
+  .att-table tr:nth-child(even) td { background: #F4F6FA; }
+  .att-table td .d { font-weight: 800; color: #26324A; font-size: 11px; }
+  .att-table td .w { font-size: 9.5px; color: #7B899F; margin-top: 2px; }
+  .p { color: #2E7D32; font-weight: 800; }
+  .a { color: #E64A19; font-weight: 800; }
+  .na { color: #B0B8C6; }
+
+  /* ---------------- bottom tab bar ---------------- */
+  .tab-bar {
+    flex-shrink: 0; display: flex; background: #fff; border-top: 1px solid #E1E6F2;
+    padding: 7px 12px 10px; box-shadow: 0 -4px 16px rgba(30,50,120,.06); z-index: 20;
+  }
+  .tab-item {
+    flex: 1; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; font-size: 10.5px; font-weight: 800; color: #8A93A8;
+    padding: 5px 0 2px; border-radius: 12px; letter-spacing: .2px;
+  }
+  .tab-item .ti {
+    width: 46px; height: 26px; border-radius: 999px; display: flex; align-items: center;
+    justify-content: center; font-size: 14px;
+  }
+  .tab-item.active { color: #4536A8; }
+  .tab-item.active .ti { background: #ECEAFB; }
+
+  /* ---------------- planner ---------------- */
+  .plan-card {
+    background: #fff; border-radius: 20px; padding: 14px; margin-top: 12px;
+    box-shadow: 0 6px 18px rgba(60,80,160,.08);
+  }
+  .plan-card:first-child { margin-top: 2px; }
+  .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ps-title { font-size: 15px; font-weight: 800; color: #1F2430; }
+  .ps-sub { font-size: 10.5px; color: #8A93A8; margin-top: 3px; }
+  .pd-chip {
+    background: #1F2A44; color: #fff; border: 0; border-radius: 999px; padding: 8px 13px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .ps-stats { display: flex; margin-top: 12px; }
+  .ps-stat { flex: 1; padding: 2px 12px; border-left: 1px solid #EDEFF6; min-width: 0; }
+  .ps-stat:first-child { border-left: 0; padding-left: 2px; }
+  .ps-stat .l { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #98A1B5; }
+  .ps-stat .v { font-size: 23px; font-weight: 800; color: #1F2430; line-height: 1.3; }
+  .ps-stat .s { font-size: 9.5px; color: #98A1B5; }
+  .ps-stat .v.blue { color: #2962FF; }
+  .ps-banner {
+    margin-top: 12px; background: #DEF5E3; color: #256B33; border-radius: 12px;
+    padding: 10px 12px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+  }
+  .ps-banner.warn { background: #FDECEC; color: #B3261E; }
+  .ps-banner .txt { flex: 1; }
+  .ps-banner.collapsed .txt { display: none; }
+  .min-btn {
+    width: 22px; height: 18px; border-radius: 7px; border: 0; background: rgba(255,255,255,.7);
+    color: inherit; font-size: 11px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .cal-year { display: flex; align-items: center; justify-content: space-between; }
+  .rnd-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #E2E6F2; background: #fff;
+    color: #3B4A66; font-size: 13px; cursor: pointer; box-shadow: 0 2px 6px rgba(60,80,160,.07);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .rnd-btn:hover { background: #F4F6FC; }
+  .year-chip {
+    background: #E8F0FE; border: 1.5px solid #BBD3FF; color: #2962FF; font-weight: 800; font-size: 13px;
+    padding: 5px 24px; border-radius: 999px;
+  }
+  .cal-month { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 10px; }
+  .cal-title { font-size: 16.5px; font-weight: 800; color: #1F2430; min-width: 150px; text-align: center; }
+  .cal-min { display: flex; margin: 6px auto 0; background: #F2F4FA; color: #6B7280; width: 26px; }
+  .cal-info { text-align: center; margin-top: 7px; }
+  .cal-info.collapsed { display: none; }
+  .cal-info-t { font-size: 11px; color: #6B7280; }
+  .dots { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: #5B8DEF; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+  .cal-head span { text-align: center; font-size: 9.5px; color: #6B7280; font-weight: 700; padding-bottom: 1px; }
+  .cal-head .sun { color: #E53935; }
+  .cell {
+    position: relative; height: 42px; border-radius: 12px; background: #ECEEF8; color: #9AA3C0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; cursor: pointer; user-select: none;
+  }
+  .cell.blank { background: transparent; cursor: default; }
+  .cell .hol { font-size: 6.5px; color: #B7791F; font-weight: 800; line-height: 1.1; }
+  .cell .dot { position: absolute; top: 4px; right: 5px; width: 4.5px; height: 4.5px; border-radius: 50%; background: #F59E0B; }
+  .cell.sun-day { color: #E53935; }
+  .cell.st-present { background: #D9F2E0; color: #2E7D32; }
+  .cell.st-absent { background: #FFE1E6; color: #E53935; }
+  .cell.st-holiday { background: #FFF3D9; color: #B7791F; }
+  .cell.today { box-shadow: 0 0 0 2px #2962FF; background: #fff; color: #2962FF; }
+  .cal-actions { display: flex; gap: 8px; margin-top: 13px; }
+  .pill {
+    border: 0; border-radius: 999px; padding: 10px 6px; font-size: 10.5px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; flex: 1;
+  }
+  .pill:active { transform: scale(.97); }
+  .pill-clear { background: #FFE3E8; color: #D32F5F; }
+  .pill-allp { background: #E2F5E8; color: #2E7D32; }
+  .pill-alla { background: #E6EFFF; color: #3F6FE0; }
+  .plan-legend {
+    display: flex; flex-wrap: wrap; gap: 9px 14px; padding: 11px 14px; margin-top: 10px;
+    background: #fff; border-radius: 16px; box-shadow: 0 6px 18px rgba(60,80,160,.08);
+  }
+  .plan-legend span { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #6B7280; font-weight: 700; }
+  .lg { width: 11px; height: 11px; border-radius: 3.5px; display: inline-block; }
+  .lg-nw { background: #ECEEF8; } .lg-p { background: #D9F2E0; } .lg-a { background: #FFE1E6; }
+  .lg-h { background: #FFF3D9; } .lg-t { background: #fff; box-shadow: 0 0 0 2px #2962FF; }
+  .plan-reset {
+    width: 100%; margin: 12px 0 2px; background: #FFF3D6; color: #B7791F; border: 0;
+    border-radius: 999px; padding: 15px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .plan-reset.confirm { background: #F5D690; color: #8A5A12; }
+  .cell.st-mixed { background: #FFE7D6; color: #C2571F; }
+  .cell .sub { font-size: 6.5px; font-weight: 800; line-height: 1.1; opacity: .85; }
+  .lg-mx { background: #FFE7D6; }
+
+  /* ---------------- summary tab ---------------- */
+  .sum-hero {
+    background: linear-gradient(135deg, #4536A8, #5A48C8); color: #fff; border-radius: 18px;
+    padding: 18px; margin-top: 2px; text-align: center; box-shadow: 0 8px 20px rgba(69,54,168,.25);
+  }
+  .sum-hero .lab { font-size: 9.5px; letter-spacing: 1.2px; font-weight: 800; opacity: .85; }
+  .sum-hero .big { font-size: 38px; font-weight: 800; margin-top: 3px; line-height: 1.15; }
+  .sum-hero .sub { font-size: 11.5px; opacity: .92; margin-top: 2px; }
+  .sum-hero .st {
+    display: inline-block; margin-top: 9px; background: rgba(255,255,255,.18);
+    padding: 5px 13px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  }
+  .sum-card {
+    background: #fff; border-radius: 14px; padding: 14px 15px; margin-top: 12px;
+    box-shadow: 0 3px 10px rgba(30,50,120,.08);
+  }
+  .sum-card .ct { font-size: 12px; font-weight: 800; color: #26324A; margin-bottom: 6px; }
+  .sum-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; margin-top: 8px; }
+  .sum-kv .k { color: #5B6B82; }
+  .sum-kv .v { font-weight: 800; text-align: right; }
+  .sum-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 2px;
+    border-top: 1px solid #F0F2F8; font-size: 11.5px;
+  }
+  .sum-row .nm { flex: 1; font-weight: 700; color: #26324A; }
+  .sum-row .badge { color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 9px; }
+  .sum-row .hint { width: 88px; text-align: right; color: #7B899F; font-size: 10px; font-weight: 700; }
+
+  /* ---------------- login (simple) ---------------- */
+  .login-page {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 20px 0 44px;
+  }
+  .login-title {
+    font-size: 26px; font-weight: 800; color: #232B57; text-align: center;
+    letter-spacing: .2px; line-height: 1.2;
+  }
+  .login-sub {
+    font-size: 13.5px; color: #6E7891; text-align: center; margin-top: 7px; font-weight: 500;
+  }
+  .login-divider {
+    display: flex; align-items: center; gap: 10px;
+    width: 64%; margin: 20px auto 22px;
+  }
+  .login-divider::before, .login-divider::after {
+    content: ""; flex: 1; height: 1px; background: #D9DFEE;
+  }
+  .login-divider i { width: 6px; height: 6px; border-radius: 50%; background: #5A48C8; }
+  .login-page .login-card { margin: 0; }
+
+  /* ---------------- class popup (long-press) ---------------- */
+  .pop-overlay {
+    position: absolute; inset: 0; background: rgba(20,26,44,.45); z-index: 40;
+    display: flex; align-items: center; justify-content: center; padding: 22px;
+  }
+  .pop-card { background: #fff; border-radius: 18px; padding: 16px; width: 100%; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+  .pop-title { font-size: 13.5px; font-weight: 800; color: #1F2430; }
+  .pop-sub { font-size: 10.5px; color: #8A93A8; margin-top: 2px; line-height: 1.45; }
+  .pop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pop-chip {
+    width: 44px; height: 40px; border-radius: 11px; border: 1.5px solid #E2E6F2;
+    background: #F6F7FB; color: #8A93A8; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .pop-chip.on { background: #D9F2E0; border-color: #8FD6A6; color: #2E7D32; }
+  .pop-count { margin-top: 10px; font-size: 11px; font-weight: 800; color: #44506A; }
+  .pop-quick { display: flex; gap: 8px; margin-top: 10px; }
+  .pop-quick .pill { flex: 1; padding: 9px 6px; }
+  .pop-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .pop-actions button {
+    flex: 1; border: 0; border-radius: 11px; padding: 11px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .pop-cancel { background: #F1F3F9; color: #44506A; }
+  .pop-save { background: #4536A8; color: #fff; }
+  .pop-clear {
+    width: 100%; margin-top: 9px; background: none; border: 0; color: #B3261E;
+    font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
+
+  /* ---------------- summary v2 (clean, no blue) ---------------- */
+
+
+  /* count-press class picker */
+  .pop-counts { display: flex; gap: 7px; margin-top: 12px; }
+  .pop-cbtn {
+    flex: 1; height: 44px; border-radius: 12px; border: 1.5px solid #E2E6F2; background: #F6F7FB;
+    color: #44506A; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .pop-cbtn.p { background: #D9F2E0; border-color: #8FD6A6; color: #2E7D32; }
+  .pop-cbtn.a { background: #FFE1E6; border-color: #F3B3BE; color: #E53935; }
+  .pop-links { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .pop-link {
+    border: 0; border-radius: 12px; padding: 12px 20px; font-size: 13px; font-weight: 800;
+    cursor: pointer; background: #E6EFFF; color: #3F6FE0;
+  }
+  .pop-link.exit { background: #F1F3F9; color: #44506A; }
+  .topline {
+    text-align: right; font-size: 10px; font-weight: 700; color: #8A93A8;
+    padding: 1px 2px 8px; letter-spacing: .2px;
+  }
+
+  /* ---------------- summary v3 (UI plan) ---------------- */
+  .sum-top { display: flex; align-items: center; gap: 16px; }
+  .ring-wrap { position: relative; width: 112px; height: 112px; flex-shrink: 0; }
+  .ring { width: 112px; height: 112px; border-radius: 50%; background: #E8EDF5; }
+  .ring-hole {
+    position: absolute; inset: 12px; border-radius: 50%; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ring-hole .rv { font-size: 17px; font-weight: 800; color: #1F2430; }
+  .sum-over { flex: 1; min-width: 0; }
+  .sum-over .lab { font-size: 11px; color: #7B899F; font-weight: 700; }
+  .sum-over .big { font-size: 30px; font-weight: 800; margin-top: 2px; line-height: 1.15; }
+  .sum-status { margin-top: 6px; font-size: 11.5px; font-weight: 800; }
+  .sum-status.ok { color: #2E7D32; }
+  .sum-status.no { color: #E64A19; }
+
+  .duo { display: flex; gap: 10px; margin-top: 12px; }
+  .duo .box {
+    flex: 1; min-width: 0; background: #fff; border-radius: 14px; padding: 13px 8px;
+    box-shadow: 0 3px 10px rgba(30,50,120,.08); text-align: center;
+  }
+  .duo .box .ic { font-size: 19px; }
+  .duo .box .l {
+    font-size: 9px; font-weight: 800; color: #7B899F; letter-spacing: .5px; margin-top: 4px;
+  }
+  .duo .box .v { font-size: 20px; font-weight: 800; color: #1F2430; margin-top: 4px; }
+  .duo .box .s {
+    font-size: 9px; color: #8A93A8; font-weight: 700; margin-top: 4px; line-height: 1.4;
+    min-height: 24px;
+  }
+
+  .mrow { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+  .mrow .mlab { width: 62px; font-size: 10.5px; font-weight: 800; color: #44506A; flex-shrink: 0; }
+  .mrow .mtrack { flex: 1; height: 9px; border-radius: 6px; background: #E8EDF5; overflow: hidden; }
+  .mrow .mfill { display: block; height: 100%; border-radius: 6px; }
+  .mrow .mpill {
+    width: 42px; text-align: center; font-size: 9.5px; font-weight: 800;
+    padding: 3px 0; border-radius: 8px; flex-shrink: 0;
+  }
+  .note-card {
+    margin-top: 12px; background: #EAF0FB; border-radius: 12px; padding: 11px 13px;
+    font-size: 10.5px; color: #3D4C66; font-weight: 600; display: flex; gap: 8px; align-items: center;
+  }
+  /* ---- safe areas: keep content clear of the device status bar (top) and the
+     navigation bar / gesture area (bottom). --sat / --sab fall back to the
+     browser env() values (0 on desktop); the APK overrides them with the real
+     pixel heights of the device's system bars so nothing is hidden behind them. ---- */
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+  }
+  .app-bar    { padding-top: calc(12px + var(--sat)); }
+  .login-page { padding-top: calc(20px + var(--sat)); padding-bottom: calc(44px + var(--sab)); }
+  .tab-bar    { padding-bottom: calc(10px + var(--sab)); }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="phone-screen">
+
+    <!-- ================= LOGIN ================= -->
+    <div class="screen" id="screenLogin">
+      <div class="scroll login-page">
+        <div class="login-title">NRCM Attendance</div>
+        <div class="login-sub">Student Attendance Portal</div>
+        <div class="login-divider"><i></i></div>
+        <div class="login-card">
+          <form id="loginForm" onsubmit="login(); return false;">
+            <div class="field">
+              <div class="fl">ROLL NUMBER</div>
+              <input id="rollNo" name="username" autocomplete="username" placeholder="Enter your roll number">
+            </div>
+            <div class="field">
+              <div class="fl">PASSWORD</div>
+              <div class="row">
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password">
+                <button class="show-btn" type="button" onclick="togglePass()">SHOW</button>
+              </div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="remember"> Remember roll number</label>
+          </form>
+          <div class="banner" id="loginBanner"></div>
+          <button class="btn-primary" id="loginBtn" onclick="login()">Sign in</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ATTENDANCE ================= -->
+    <div class="screen hidden" id="screenDash">
+      <div class="app-bar">
+        <div>
+          <div class="t">NRCM Attendance</div>
+          <div class="roll" id="rollLabel"></div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn" title="Refresh" onclick="refresh()"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-8 8s3.57 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+          <button class="icon-btn" title="Log out" onclick="logoutConfirm()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="M14 7.5l4.5 4.5-4.5 4.5"/></svg></button>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="topline"></div>
+        <div class="semester-header">
+          <div class="h"><span>📅</span><span id="semTitle">Semester Attendance (Month-wise)</span></div>
+        </div>
+
+        <div class="month-tabs-wrap">
+          <button class="tab-arrow" onclick="scrollTabs(-120)">‹</button>
+          <div class="month-tabs" id="monthTabs"></div>
+          <button class="tab-arrow" onclick="scrollTabs(120)">›</button>
+        </div>
+
+        <div class="stat-cards">
+          <div class="stat-card">
+            <div class="l">Present</div>
+            <div class="v" id="statPresent" style="color:#2E7D32">–</div>
+          </div>
+          <div class="stat-card">
+            <div class="l">Total Classes</div>
+            <div class="v" id="statTotal" style="color:#3F51B5">–</div>
+          </div>
+          <div class="stat-card">
+            <div class="l">Percentage</div>
+            <div class="v" id="statPct">–</div>
+          </div>
+        </div>
+
+        <div class="att-table">
+          <table>
+            <thead>
+              <tr id="attHead">
+                <th style="width:30%">Date</th>
+                <th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>P6</th>
+              </tr>
+            </thead>
+            <tbody id="attBody"></tbody>
+          </table>
+        </div>
+
+        <div class="banner" id="dashBanner"></div>
+      </div>
+    </div>
+
+    <!-- ================= SUMMARY ================= -->
+    <div class="screen hidden" id="screenSummary">
+      <div class="app-bar">
+        <div>
+          <div class="t">Summary</div>
+          <div class="roll">Your attendance at a glance</div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn" title="Refresh" onclick="refresh()"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-8 8s3.57 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+          <button class="icon-btn" title="Log out" onclick="logoutConfirm()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="M14 7.5l4.5 4.5-4.5 4.5"/></svg></button>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="topline"></div>
+        <div class="sum-card">
+          <div class="sum-top">
+            <div class="ring-wrap">
+              <div class="ring" id="sumRing"></div>
+              <div class="ring-hole"><span class="rv" id="sumRingPct">–</span></div>
+            </div>
+            <div class="sum-over">
+              <div class="lab">Overall Attendance</div>
+              <div class="big" id="sumPct">–</div>
+              <div class="sum-status" id="sumStatus"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="duo">
+          <div class="box">
+            <div class="ic">📘</div>
+            <div class="l">TOTAL CLASSES</div>
+            <div class="v" id="sumTotal">–</div>
+            <div class="s">&nbsp;</div>
+          </div>
+          <div class="box">
+            <div class="ic">✅</div>
+            <div class="l">PRESENT CLASSES</div>
+            <div class="v" id="sumPresent">–</div>
+            <div class="s">&nbsp;</div>
+          </div>
+        </div>
+
+        <div class="duo">
+          <div class="box">
+            <div class="ic" id="sumAdvIcon">🛡</div>
+            <div class="l" id="sumAdvLabel">YOU CAN BUNK</div>
+            <div class="v" id="sumAdvBig">–</div>
+            <div class="s" id="sumAdvSub"></div>
+          </div>
+        </div>
+
+        <div class="sum-card">
+          <div class="ct">🗓 Month-wise Attendance</div>
+          <div id="sumMonths"></div>
+        </div>
+
+        <div class="note-card">ℹ️ 75% attendance is required to be eligible.</div>
+      </div>
+    </div>
+
+    <!-- ================= PLANNER ================= -->
+    <div class="screen hidden" id="screenPlanner">
+      <div class="app-bar">
+        <div>
+          <div class="t">Planner</div>
+          <div class="roll">Plan working days · track your target</div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn" title="Log out" onclick="logoutConfirm()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="M14 7.5l4.5 4.5-4.5 4.5"/></svg></button>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="topline"></div>
+        <!-- summary card -->
+        <div class="plan-card">
+          <div class="ps-head">
+            <div>
+              <div class="ps-title">Attendance · 2026–2029</div>
+              <div class="ps-sub">Tap to cycle · Holidays auto-marked</div>
+            </div>
+
+          </div>
+          <div class="ps-stats">
+            <div class="ps-stat">
+              <div class="l">TOTAL</div>
+              <div class="v" id="planTotal">0</div>
+              <div class="s" id="planTotalDays">0 days</div>
+            </div>
+            <div class="ps-stat">
+              <div class="l">PRESENT</div>
+              <div class="v" id="planPresent">0</div>
+              <div class="s" id="planPresentDays">0 days</div>
+            </div>
+            <div class="ps-stat">
+              <div class="l">&nbsp;</div>
+              <div class="v blue" id="planPct">0.0</div>
+              <div class="s">% overall</div>
+            </div>
+          </div>
+          <div class="ps-banner" id="planBanner">
+            <span class="txt" id="planBannerTxt">No classes recorded yet.</span>
+            <button class="min-btn" onclick="togglePlanBanner()">−</button>
+          </div>
+        </div>
+
+        <!-- calendar card -->
+        <div class="plan-card">
+          <div class="cal-year">
+            <button class="rnd-btn" onclick="planYearStep(-1)" title="Previous year">◀</button>
+            <div class="year-chip" id="planYear">2026</div>
+            <button class="rnd-btn" onclick="planYearStep(1)" title="Next year">▶</button>
+          </div>
+          <div class="cal-month">
+            <button class="rnd-btn" onclick="planMonthStep(-1)" title="Previous month">‹</button>
+            <div class="cal-title" id="planMonthTitle">December 2026</div>
+            <button class="rnd-btn" onclick="planMonthStep(1)" title="Next month">›</button>
+          </div>
+          <button class="min-btn cal-min" id="calInfoBtn" onclick="toggleCalInfo()">−</button>
+          <div class="cal-info" id="calInfo">
+            <div class="cal-info-t" id="calInfoText">no working days this month</div>
+            <div class="dots" id="calDots"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="cal-grid cal-head">
+            <span class="sun">Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
+            <span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-actions">
+            <button class="pill pill-clear" onclick="planClearMonth()">🗑 Clear month</button>
+            <button class="pill pill-allp" onclick="planAll('present')">✅ All present</button>
+            <button class="pill pill-alla" onclick="planAll('absent')">❌ All absent</button>
+          </div>
+        </div>
+
+        <!-- legend -->
+        <div class="plan-legend">
+          <span><i class="lg lg-nw"></i>Not working</span>
+          <span><i class="lg lg-p"></i>Present</span>
+          <span><i class="lg lg-a"></i>Absent</span>
+          <span><i class="lg lg-mx"></i>Mixed</span>
+          <span><i class="lg lg-h"></i>Holiday</span>
+          <span><i class="lg lg-t"></i>Today</span>
+        </div>
+
+        <button class="plan-reset" id="planReset" onclick="planResetAll()">⚠️ Reset all to zero</button>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM TABS ================= -->
+    <nav class="tab-bar hidden" id="tabBar">
+      <button class="tab-item active" id="tabAttendance" onclick="switchTab('attendance')">
+        <span class="ti">📊</span><span>Attendance</span>
+      </button>
+      <button class="tab-item" id="tabSummary" onclick="switchTab('summary')">
+        <span class="ti">📈</span><span>Summary</span>
+      </button>
+      <button class="tab-item" id="tabPlanner" onclick="switchTab('planner')">
+        <span class="ti">🗓️</span><span>Planner</span>
+      </button>
+    </nav>
+
+    <!-- class count popup (long-press a planner day) -->
+    <div class="pop-overlay hidden" id="popOverlay">
+      <div class="pop-card">
+        <div class="pop-title" id="popTitle"></div>
+        <div class="pop-sub">How many classes did you attend? The rest count as absent.</div>
+        <div class="pop-counts" id="popCounts"></div>
+        <div class="pop-count" id="popCount"></div>
+        <div class="pop-links">
+          <button class="pop-link" onclick="popSetCnt(0)">All absent</button>
+          <button class="pop-link exit" onclick="popClose(false)">Exit</button>
+        </div>
+        <div class="pop-actions">
+          <button class="pop-cancel" onclick="popClose(false)">Cancel</button>
+          <button class="pop-save" onclick="popClose(true)">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- logout confirmation (prevents accidental logouts) -->
+    <div class="pop-overlay hidden" id="logoutOverlay">
+      <div class="pop-card">
+        <div class="pop-title">Log out?</div>
+        <div class="pop-sub">You will need to sign in again to see your attendance.</div>
+        <div class="pop-actions">
+          <button class="pop-cancel" onclick="logoutCancel()">Cancel</button>
+          <button class="pop-save" onclick="logoutDo()">Log out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Preview = file opened directly or the sandboxed workspace viewer (no server).
+  // Over http(s) this is the REAL app: an unreachable server must never fall back to demo data.
+  const PREVIEW = location.hostname === "" || !/^https?:$/.test(location.protocol) ||
+    /\barena\b/i.test(location.hostname) || new URLSearchParams(location.search).has("demo");
+
+  let OFFLINE = false;
+  let DATA = null;
+  let SELECTED = null;
+
+  // ---------------------------------------------------------------- helpers
+  function badgeColor(p) { return p < 50 ? "#E53935" : (p < 75 ? "#F57C00" : "#43A047"); }
+  function pctColor(p) { return p < 50 ? "#D32F2F" : (p < 75 ? "#E64A19" : "#2E7D32"); }
+  function fmt(p) { return p.toFixed(2) + "%"; }
+
+  function togglePass() {
+    const p = $("password");
+    p.type = p.type === "password" ? "text" : "password";
+    const lbl = document.querySelector(".show-btn");
+    if (lbl) lbl.textContent = p.type === "password" ? "SHOW" : "HIDE";
+  }
+
+  function banner(el, msg, info = false) {
+    el.innerHTML = msg;
+    el.classList.add("show");
+    el.classList.toggle("info", info);
+  }
+  function clearBanner(el) { el.classList.remove("show"); }
+
+  function tickClock() {
+    const d = new Date();
+    const h = d.getHours() % 12 || 12;
+    if ($("clock")) $("clock").textContent = h + ":" + d.getMinutes().toString().padStart(2, "0");
+  }
+  tickClock(); setInterval(tickClock, 30000);
+
+  // ---------------------------------------------------------- offline sample
+  function statBlock(present, total) {
+    const pct = total ? (present * 100) / total : 0;
+    const safe = total > 0 && pct >= 75;
+    return {
+      present, total,
+      missed: Math.max(0, total - present),
+      percentage: Math.round(pct * 100) / 100,
+      safe,
+      additionalToReach75: safe ? 0 : (total ? Math.max(0, Math.ceil((0.75 * total - present) / 0.25)) : 0),
+      maxMissable: total ? Math.max(0, Math.floor(present / 0.75 - total)) : 0
+    };
+  }
+
+  function row(date, weekday, pattern) {
+    const monthId = {
+      "07": "July-2026", "08": "August-2026", "09": "September-2026",
+      "10": "October-2026", "11": "November-2026", "12": "December-2026"
+    }[date.slice(3, 5)];
+    return { date, weekday, monthId, periods: pattern.split("") };
+  }
+
+  const OFFLINE_DATA = {
+    offline: true,
+    rollNo: "",
+    semesterStart: "July 16, 2026",
+    updatedAt: "just now",
+    overall: statBlock(353, 470),
+    months: [
+      { id: "July-2026", label: "Jul 2026", ...statBlock(24, 60) },
+      { id: "August-2026", label: "Aug 2026", ...statBlock(70, 100) },
+      { id: "September-2026", label: "Sep 2026", ...statBlock(86, 100) },
+      { id: "October-2026", label: "Oct 2026", ...statBlock(82, 100) },
+      { id: "November-2026", label: "Nov 2026", ...statBlock(81, 100) },
+      { id: "December-2026", label: "Dec 2026", ...statBlock(10, 10) }
+    ],
+    days: [
+      // July rows mirror the reference screenshot; every month matches its stat card
+      row("20-07-2026", "Mon", "AAAAAA"),
+      row("21-07-2026", "Tue", "AAAAAA"),
+      row("22-07-2026", "Wed", "AAAAAA"),
+      row("23-07-2026", "Thu", "PPPPPP"),
+      row("25-07-2026", "Sat", "AAAAAA"),
+      row("27-07-2026", "Mon", "AAAAPA"),
+      row("28-07-2026", "Tue", "PPPPPP"),
+      row("29-07-2026", "Wed", "PPPPPP"),
+      row("30-07-2026", "Thu", "PPPPAP"),
+      row("31-07-2026", "Fri", "AAAAAA"),
+      row("03-08-2026", "Mon", "APPPPP"),
+      row("04-08-2026", "Tue", "APPPAP"),
+      row("05-08-2026", "Wed", "AAAAAA"),
+      row("06-08-2026", "Thu", "APPPPP"),
+      row("07-08-2026", "Fri", "APPPPP"),
+      row("08-08-2026", "Sat", "APPPAP"),
+      row("10-08-2026", "Mon", "APPPPP"),
+      row("11-08-2026", "Tue", "AAAAAA"),
+      row("12-08-2026", "Wed", "APPPPP"),
+      row("13-08-2026", "Thu", "APPPAP"),
+      row("14-08-2026", "Fri", "PPPPPP"),
+      row("17-08-2026", "Mon", "AAAAAA"),
+      row("18-08-2026", "Tue", "PPPPPP"),
+      row("19-08-2026", "Wed", "PPPPPP"),
+      row("20-08-2026", "Thu", "PPPPAP"),
+      row("21-08-2026", "Fri", "PPPPPP"),
+      row("22-08-2026", "Sat", "PPPP--"),
+      row("01-09-2026", "Tue", "PPPPPP"),
+      row("02-09-2026", "Wed", "PPPPPP"),
+      row("03-09-2026", "Thu", "PAAAAA"),
+      row("04-09-2026", "Fri", "PPPPPP"),
+      row("05-09-2026", "Sat", "PPPPPP"),
+      row("07-09-2026", "Mon", "PPPPPP"),
+      row("08-09-2026", "Tue", "PPPPPP"),
+      row("09-09-2026", "Wed", "PAAAPA"),
+      row("10-09-2026", "Thu", "PPPPPP"),
+      row("11-09-2026", "Fri", "PPPPPP"),
+      row("12-09-2026", "Sat", "PPPPPP"),
+      row("14-09-2026", "Mon", "PAAAAA"),
+      row("15-09-2026", "Tue", "PPPPPP"),
+      row("16-09-2026", "Wed", "PPPPPP"),
+      row("17-09-2026", "Thu", "PPPPPP"),
+      row("18-09-2026", "Fri", "PPPPPP"),
+      row("19-09-2026", "Sat", "PPPP--"),
+      row("01-10-2026", "Thu", "PPPPPP"),
+      row("03-10-2026", "Sat", "PPPPPP"),
+      row("05-10-2026", "Mon", "PAAAAA"),
+      row("06-10-2026", "Tue", "PPPPPP"),
+      row("07-10-2026", "Wed", "PPPPPP"),
+      row("08-10-2026", "Thu", "PPPPPP"),
+      row("09-10-2026", "Fri", "PPPPPP"),
+      row("10-10-2026", "Sat", "AAAAPA"),
+      row("12-10-2026", "Mon", "PPPPPP"),
+      row("13-10-2026", "Tue", "PPPPAP"),
+      row("14-10-2026", "Wed", "PPPPPP"),
+      row("15-10-2026", "Thu", "AAAAAA"),
+      row("16-10-2026", "Fri", "PPPPPP"),
+      row("17-10-2026", "Sat", "PPPPPP"),
+      row("19-10-2026", "Mon", "PPPPAP"),
+      row("20-10-2026", "Tue", "PPPPPP"),
+      row("21-10-2026", "Wed", "PPPP--"),
+      row("02-11-2026", "Mon", "PPPPPP"),
+      row("03-11-2026", "Tue", "PPPPPP"),
+      row("04-11-2026", "Wed", "PAAAAA"),
+      row("05-11-2026", "Thu", "PPPPPP"),
+      row("06-11-2026", "Fri", "PPPPPP"),
+      row("07-11-2026", "Sat", "PPPPAP"),
+      row("09-11-2026", "Mon", "PPPPPP"),
+      row("10-11-2026", "Tue", "AAAAPA"),
+      row("11-11-2026", "Wed", "PPPPPP"),
+      row("12-11-2026", "Thu", "PPPPAP"),
+      row("13-11-2026", "Fri", "PPPPPP"),
+      row("14-11-2026", "Sat", "AAAAAA"),
+      row("16-11-2026", "Mon", "PPPPPP"),
+      row("17-11-2026", "Tue", "PPPPPP"),
+      row("18-11-2026", "Wed", "PPPPAP"),
+      row("19-11-2026", "Thu", "PPPPPP"),
+      row("20-11-2026", "Fri", "PPPP--"),
+      row("01-12-2026", "Tue", "PPPPPP"),
+      row("03-12-2026", "Thu", "PPPP--")
+    ]
+  };
+  // ---------------------------------------------------------------- api
+  // ---- transport: native app bridge if inside the WebView, else fetch ----
+  let __nrcmSeq = 0;
+  function nativeApi(url, opts) {
+    return new Promise((resolve, reject) => {
+      const id = ++__nrcmSeq;
+      window["__nrcm_cb_" + id] = (resp) => {
+        delete window["__nrcm_cb_" + id];
+        if (!resp || resp.networkError) {
+          const err = new Error("Server unreachable");
+          err.backendMissing = true;
+          reject(err);
+          return;
+        }
+        resolve({ status: resp.status, json: resp.json });
+      };
+      window.NRCM.request(String(id), url, JSON.stringify({
+        method: (opts && opts.method) || "GET",
+        body: (opts && opts.body) || null
+      }));
+    });
+  }
+  async function apiJson(url, opts) {
+    if (window.NRCM && window.NRCM.request) return nativeApi(url, opts);
+    let r;
+    try { r = await fetch(url, opts); }
+    catch (e) { const err = new Error("backend-missing"); err.backendMissing = true; throw err; }
+    const text = await r.text();
+    let json = null;
+    try { json = JSON.parse(text); }
+    catch (e) { const err = new Error("backend-missing"); err.backendMissing = true; throw err; }
+    return { status: r.status, json };
+  }
+
+  // ---------------------------------------------------------------- render
+  const MN_INDEX = { jan:0, january:0, feb:1, february:1, mar:2, march:2, apr:3, april:3, may:4,
+                     jun:5, june:5, jul:6, july:6, aug:7, august:7, sep:8, sept:8, september:8,
+                     oct:9, october:9, nov:10, november:10, dec:11, december:11 };
+  function monthKey(id) {
+    const m = String(id || "").match(/^([A-Za-z]+)[- ](\d{4})$/);
+    if (!m) return 0;
+    const mi = MN_INDEX[m[1].toLowerCase()];
+    return mi === undefined ? 0 : parseInt(m[2], 10) * 12 + mi;
+  }
+  function dateKey(ddmmyyyy) {
+    const p = String(ddmmyyyy || "").split("-");
+    return p.length === 3 ? parseInt(p[2], 10) * 10000 + parseInt(p[1], 10) * 100 + parseInt(p[0], 10) : 0;
+  }
+  function sortedMonths(months) {
+    return [...(months || [])].sort((a, b) => monthKey(a.id) - monthKey(b.id)).reverse(); // latest first
+  }
+  function periodsCount(d) {
+    if (d && d.periods && d.periods.length) return d.periods.length;
+    let n = 0;
+    ((d && d.days) || []).forEach((r) => { if (r.periods && r.periods.length > n) n = r.periods.length; });
+    return n || 6;
+  }
+  let PERIODS_N = 6;
+  let updatedAt = null;
+
+  function updatedText() {
+    if (!updatedAt) return "";
+    const t = updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    const fresh = Date.now() - updatedAt.getTime() < 2 * 60 * 1000;
+    return "Last updated: " + (fresh ? "just now · " : "") + t;
+  }
+  setInterval(() => {
+    if (!updatedAt) return;
+    document.querySelectorAll(".topline").forEach((el) => {
+      if (el.textContent && el.textContent !== "Updating…") el.textContent = updatedText();
+    });
+  }, 30000);
+
+  function render(d) {
+    if (d !== DATA) updatedAt = new Date();   // fresh fetch = new update time
+    DATA = d;
+    const months = sortedMonths(d.months);
+    if (!SELECTED || !months.some((m) => m.id === SELECTED)) {
+      SELECTED = months.length ? months[0].id : null;   // default = latest month (Dec first)
+    }
+    PERIODS_N = periodsCount(d);                        // auto-detect 6 / 7 / … periods per day
+    for (const k in PLAN.marks) {                       // adapt saved planner marks to the classes/day
+      const nv = normMarks(PLAN.marks[k]);
+      if (nv) PLAN.marks[k] = nv; else delete PLAN.marks[k];
+    }
+
+    $("semTitle").textContent = "Semester Attendance (Month-wise) from " + (d.semesterStart || "");
+    $("rollLabel").textContent = d.rollNo ? ("Welcome, " + d.rollNo) : "";
+    document.querySelectorAll(".topline").forEach((el) => (el.textContent = updatedText()));
+
+    // month tabs (latest month first)
+    $("monthTabs").innerHTML = months.map((m) => `
+      <div class="month-tab ${m.id === SELECTED ? "active" : ""}" onclick="selectMonth('${m.id}')">
+        <span class="mname">${m.label}</span>
+        <span class="badge" style="background:${badgeColor(m.percentage)}">${Math.round(m.percentage)}%</span>
+      </div>
+    `).join("");
+
+    const month = months.find((m) => m.id === SELECTED) || months[0];
+    if (month) {
+      $("statPresent").textContent = month.present;
+      $("statPresent").style.color = "#2E7D32";
+      $("statTotal").textContent = month.total;
+      $("statTotal").style.color = "#3F51B5";
+      $("statPct").textContent = fmt(month.percentage);
+      $("statPct").style.color = pctColor(month.percentage);
+    }
+
+    // dynamic period columns (P1..P6 today, P1..P7 automatically if the portal changes)
+    $("attHead").innerHTML = '<th style="width:30%">Date</th>' +
+      Array.from({ length: PERIODS_N }, (_, i) => "<th>P" + (i + 1) + "</th>").join("");
+
+    // table rows for the selected month, newest date first (30 -> 1)
+    const rows = d.days.filter((r) => !SELECTED || r.monthId === SELECTED)
+                       .sort((a, b) => dateKey(b.date) - dateKey(a.date));
+    $("attBody").innerHTML = rows.map((r) => `
+      <tr>
+        <td><div class="d">${r.date}</div><div class="w">${r.weekday || ""}</div></td>
+        ${r.periods.map((p) => `<td><span class="${p === "P" ? "p" : (p === "A" ? "a" : "na")}">${p === "-" ? "–" : p}</span></td>`).join("")}
+      </tr>
+    `).join("");
+
+    renderSummary();
+  }
+
+  // ---------------------------------------------------------------- summary
+  function renderSummary() {
+    const d = DATA;
+    const o = d && d.overall;
+    const N = periodsCount(d || {});
+    if (!o || !o.total) {
+      $("sumRing").style.background = "#E8EDF5";
+      $("sumRingPct").textContent = "–";
+      $("sumPct").textContent = "–";
+      $("sumStatus").textContent = "";
+      $("sumTotal").textContent = "–";
+      $("sumPresent").textContent = "–";
+      $("sumAdvIcon").textContent = "🛡";
+      $("sumAdvLabel").textContent = "";
+      $("sumAdvBig").textContent = "–";
+      $("sumAdvSub").textContent = "";
+      $("sumMonths").innerHTML = "";
+      return;
+    }
+    const pct = o.percentage;
+    const color = badgeColor(pct);
+    $("sumRing").style.background = "conic-gradient(" + color + " " + pct + "%, #E8EDF5 " + pct + "%)";
+    $("sumRingPct").textContent = fmt(pct);
+    $("sumPct").textContent = fmt(pct);
+    $("sumPct").style.color = pctColor(pct);
+    // status shown from the OVERALL attendance percentage
+    $("sumStatus").textContent = o.safe ? "✓ You are above 75%!" : "⚠ You are below 75%";
+    $("sumStatus").className = "sum-status " + (o.safe ? "ok" : "no");
+    $("sumTotal").textContent = o.total;
+    $("sumPresent").textContent = o.present;
+
+    // show ONLY the relevant section: bunk when >= 75%, need-to-attend when below
+    if (o.safe) {
+      const days = Math.floor(o.maxMissable / N);
+      $("sumAdvIcon").textContent = "🛡";
+      $("sumAdvLabel").textContent = "YOU CAN BUNK";
+      $("sumAdvBig").textContent = o.maxMissable + " classes";
+      $("sumAdvBig").style.color = "#2E7D32";
+      $("sumAdvSub").textContent = "( " + days + " Day" + (days === 1 ? "" : "s") + " )";
+    } else {
+      const days = Math.ceil(o.additionalToReach75 / N);
+      $("sumAdvIcon").textContent = "🎯";
+      $("sumAdvLabel").textContent = "CLASSES TO REACH 75%";
+      $("sumAdvBig").textContent = o.additionalToReach75 + " classes";
+      $("sumAdvBig").style.color = "#E64A19";
+      $("sumAdvSub").textContent = "( " + days + " Day" + (days === 1 ? "" : "s") + " )";
+    }
+
+    $("sumMonths").innerHTML = sortedMonths(d.months).map((m) => {
+      const c = badgeColor(m.percentage);
+      const tint = m.percentage >= 75 ? ["#E3F2E7", "#2E7D32"]
+                 : (m.percentage >= 50 ? ["#FFF0E0", "#E64A19"] : ["#FDE8E8", "#D32F2F"]);
+      return `<div class="mrow">
+        <span class="mlab">${m.label}</span>
+        <span class="mtrack"><span class="mfill" style="width:${Math.max(3, Math.round(m.percentage))}%; background:${c}"></span></span>
+        <span class="mpill" style="background:${tint[0]}; color:${tint[1]}">${Math.round(m.percentage)}%</span>
+      </div>`;
+    }).join("");
+  }
+
+  function selectMonth(id) {
+    SELECTED = id;
+    render(DATA);
+  }
+
+  function scrollTabs(dx) { $("monthTabs").scrollBy({ left: dx, behavior: "smooth" }); }
+
+  function show(screen) {
+    $("screenLogin").classList.toggle("hidden", screen !== "login");
+    $("screenDash").classList.toggle("hidden", screen !== "dash");
+    $("screenSummary").classList.toggle("hidden", screen !== "summary");
+    $("screenPlanner").classList.toggle("hidden", screen !== "planner");
+    $("tabBar").classList.toggle("hidden", screen === "login");
+    $("tabAttendance").classList.toggle("active", screen === "dash");
+    $("tabSummary").classList.toggle("active", screen === "summary");
+    $("tabPlanner").classList.toggle("active", screen === "planner");
+    if (screen === "planner") renderPlanner();
+    if (screen === "summary") renderSummary();
+  }
+
+  function switchTab(t) { show(t === "attendance" ? "dash" : t); }
+
+  // ---------------------------------------------------------------- planner
+  const HOLIDAYS = {
+    "01-01": "New Year", "01-26": "Republic Day", "08-15": "Independence Day",
+    "10-02": "Gandhi Jayanti", "12-25": "Christmas"
+  };
+  const MONTH_NAMES = ["January","February","March","April","May","June","July",
+                       "August","September","October","November","December"];
+  const PLAN = { year: 2026, month: 11, marks: {} };   // marks[key] = [1,0,...] one entry per class
+  try {
+    const saved = JSON.parse(localStorage.getItem("nrcm_plan") || "null");
+    if (saved && saved.marks) {
+      PLAN.marks = saved.marks;
+      // migrate old whole-day marks ("present"/"absent") to per-class arrays
+      for (const k in PLAN.marks) {
+        const nv = normMarks(PLAN.marks[k]);
+        if (nv) PLAN.marks[k] = nv; else delete PLAN.marks[k];
+      }
+    }
+  } catch (e) {}
+  (function () {
+    const n = new Date();
+    if (n.getFullYear() >= 2026 && n.getFullYear() <= 2029) {
+      PLAN.year = n.getFullYear(); PLAN.month = n.getMonth();
+    }
+  })();
+
+  function savePlan() { try { localStorage.setItem("nrcm_plan", JSON.stringify(PLAN)); } catch (e) {} }
+  const planKey = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  const holName = (m, d) => HOLIDAYS[String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0")] || null;
+  const arrPresent = (a) => (a || []).reduce((s, x) => s + (x === 1 ? 1 : 0), 0);
+  // keep mark arrays valid if the portal's classes-per-day changes (6 → 7 …)
+  function normMarks(v) {
+    if (typeof v === "string") return new Array(PERIODS_N).fill(v === "present" ? 1 : 0);
+    if (!Array.isArray(v)) return null;
+    const out = v.slice(0, PERIODS_N).map((x) => (x === 1 || x === "present") ? 1 : 0);
+    while (out.length < PERIODS_N) out.push(0);
+    return out;
+  }
+
+  function planArr(y, m, d) { return PLAN.marks[planKey(y, m, d)] || null; }
+
+  function planState(y, m, d) {
+    const a = planArr(y, m, d);
+    if (!a) return holName(m, d) ? "holiday" : "nw";
+    const p = arrPresent(a);
+    if (p === a.length) return "present";
+    if (p === 0) return "absent";
+    return "mixed";
+  }
+
+  function planCycle(y, m, d) {
+    const k = planKey(y, m, d);
+    const st = planState(y, m, d);
+    if (st === "present") PLAN.marks[k] = new Array(PERIODS_N).fill(0);
+    else if (st === "absent" || st === "mixed") delete PLAN.marks[k];
+    else PLAN.marks[k] = new Array(PERIODS_N).fill(1);
+    savePlan(); renderPlanner();
+  }
+
+  function planYearStep(dx) {
+    const y = PLAN.year + dx;
+    if (y < 2026 || y > 2029) return;
+    PLAN.year = y; renderPlanner();
+  }
+  function planMonthStep(dx) {
+    let m = PLAN.month + dx, y = PLAN.year;
+    if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+    if (y < 2026 || y > 2029) return;
+    PLAN.month = m; PLAN.year = y; renderPlanner();
+  }
+
+  function planAll(state) {
+    const y = PLAN.year, m = PLAN.month, days = new Date(y, m + 1, 0).getDate();
+    const v = state === "present" ? 1 : 0;
+    for (let d = 1; d <= days; d++) if (!holName(m, d)) PLAN.marks[planKey(y, m, d)] = new Array(PERIODS_N).fill(v);
+    savePlan(); renderPlanner();
+  }
+  function planClearMonth() {
+    const y = PLAN.year, m = PLAN.month, days = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= days; d++) delete PLAN.marks[planKey(y, m, d)];
+    savePlan(); renderPlanner();
+  }
+
+  let resetArmed = false, resetTimer = null;
+  function planResetAll() {
+    const b = $("planReset");
+    if (!resetArmed) {
+      resetArmed = true; b.classList.add("confirm");
+      b.textContent = "⚠️ Tap again to reset everything";
+      resetTimer = setTimeout(() => {
+        resetArmed = false; b.classList.remove("confirm"); b.textContent = "⚠️ Reset all to zero";
+      }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer); resetArmed = false;
+    b.classList.remove("confirm"); b.textContent = "⚠️ Reset all to zero";
+    PLAN.marks = {}; savePlan(); renderPlanner();
+  }
+
+  function toggleCalInfo() {
+    const el = $("calInfo");
+    el.classList.toggle("collapsed");
+    $("calInfoBtn").textContent = el.classList.contains("collapsed") ? "+" : "−";
+  }
+  function togglePlanBanner() {
+    const el = $("planBanner");
+    el.classList.toggle("collapsed");
+    el.querySelector(".min-btn").textContent = el.classList.contains("collapsed") ? "+" : "−";
+  }
+
+  // -------- class count popup (long-press / right-click a day) --------
+  let pop = null, pressTimer = null, pressFired = false;
+
+  function planLongPress(y, m, d) {
+    const cur = planArr(y, m, d);
+    let cnt = cur ? arrPresent(cur) : PERIODS_N;
+    if (cnt > PERIODS_N) cnt = PERIODS_N;
+    pop = { y, m, d, cnt };
+    renderPop();
+    $("popOverlay").classList.remove("hidden");
+  }
+  function renderPop() {
+    if (!pop) return;
+    const wd = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(pop.y, pop.m, pop.d).getDay()];
+    $("popTitle").textContent = String(pop.d).padStart(2, "0") + "-" + String(pop.m + 1).padStart(2, "0") +
+                               "-" + pop.y + " · " + wd;
+    // press Pn = P1..Pn present (green), the rest absent (red)
+    $("popCounts").innerHTML = Array.from({ length: PERIODS_N }, (_, i) =>
+      '<button class="pop-cbtn ' + (i < pop.cnt ? "p" : "a") + '" onclick="popSetCnt(' + (i + 1) + ')">P' + (i + 1) + "</button>"
+    ).join("");
+    $("popCount").textContent = pop.cnt + " present · " + (PERIODS_N - pop.cnt) + " absent";
+  }
+  function popSetCnt(n) { pop.cnt = n; renderPop(); }
+  function popClose(save) {
+    if (save && pop) {
+      PLAN.marks[planKey(pop.y, pop.m, pop.d)] =
+        Array.from({ length: PERIODS_N }, (_, i) => (i < pop.cnt ? 1 : 0));
+      savePlan();
+    }
+    pop = null; $("popOverlay").classList.add("hidden");
+    renderPlanner();
+  }
+
+  function wireLongPress() {
+    const grid = $("calGrid");
+    if (!grid) return;
+    const cellOf = (e) => {
+      const c = e.target.closest(".cell[data-d]");
+      return c ? { y: +c.dataset.y, m: +c.dataset.m, d: +c.dataset.d } : null;
+    };
+    grid.oncontextmenu = (e) => {
+      const c = cellOf(e);
+      if (c) { e.preventDefault(); planLongPress(c.y, c.m, c.d); }
+    };
+    grid.onpointerdown = (e) => {
+      const c = cellOf(e);
+      if (!c) return;
+      pressFired = false;
+      pressTimer = setTimeout(() => { pressFired = true; planLongPress(c.y, c.m, c.d); }, 450);
+    };
+    const cancelPress = () => clearTimeout(pressTimer);
+    grid.onpointerup = cancelPress;
+    grid.onpointerleave = cancelPress;
+    grid.onpointercancel = cancelPress;
+    grid.onclick = (e) => {
+      const c = cellOf(e);
+      if (!c) return;
+      if (pressFired) { pressFired = false; return; }
+      planCycle(c.y, c.m, c.d);
+    };
+  }
+
+  function renderPlanner() {
+    $("planYear").textContent = PLAN.year;
+    $("planMonthTitle").textContent = MONTH_NAMES[PLAN.month] + " " + PLAN.year;
+
+    const y = PLAN.year, m = PLAN.month;
+    const first = new Date(y, m, 1).getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    const now = new Date();
+
+    let html = "";
+    for (let i = 0; i < first; i++) html += '<div class="cell blank"></div>';
+    let monthRecorded = 0;
+    for (let d = 1; d <= days; d++) {
+      const st = planState(y, m, d);
+      const a = planArr(y, m, d);
+      if (a) monthRecorded++;
+      const isToday = now.getFullYear() === y && now.getMonth() === m && now.getDate() === d;
+      const sun = new Date(y, m, d).getDay() === 0;
+      const hn = holName(m, d);
+      const sub = st === "mixed" ? '<span class="sub">' + arrPresent(a) + "/" + a.length + "</span>" : "";
+      html += '<div class="cell st-' + st + (sun && st === "nw" ? " sun-day" : "") + (isToday ? " today" : "") +
+              '" data-y="' + y + '" data-m="' + m + '" data-d="' + d + '">' +
+              '<span class="num">' + d + "</span>" + sub +
+              (hn ? '<span class="hol">' + hn + '</span><i class="dot"></i>' : "") +
+              "</div>";
+    }
+    $("calGrid").innerHTML = html;
+    wireLongPress();
+
+    $("calInfoText").textContent = monthRecorded === 0
+      ? "no working days this month"
+      : monthRecorded + " working day" + (monthRecorded > 1 ? "s" : "") + " this month";
+    $("calDots").style.visibility = monthRecorded === 0 ? "visible" : "hidden";
+
+    let tCls = 0, pCls = 0, tDays = 0, pDays = 0;
+    for (const k in PLAN.marks) {
+      const a = PLAN.marks[k];
+      if (!a || !a.length) continue;
+      tDays++; tCls += a.length;
+      const p = arrPresent(a); pCls += p;
+      if (p > 0) pDays++;
+    }
+    // real attendance is the base; calendar selections add to it (live projection)
+    const o = (DATA && DATA.overall && DATA.overall.total) ? DATA.overall : { present: 0, total: 0 };
+    let rDays = 0, rPDays = 0;
+    ((DATA && DATA.days) || []).forEach((row) => {
+      rDays++;
+      if ((row.periods || []).some((x) => x === "P")) rPDays++;
+    });
+    const tot = o.total + tCls, pres = o.present + pCls;
+    const totD = rDays + tDays, presD = rPDays + pDays;
+    const pct = tot ? (pres * 100) / tot : 0;
+    $("planTotal").textContent = tot;
+    $("planTotalDays").textContent = totD + " day" + (totD === 1 ? "" : "s");
+    $("planPresent").textContent = pres;
+    $("planPresentDays").textContent = presD + " day" + (presD === 1 ? "" : "s");
+    $("planPct").textContent = pct.toFixed(1);
+    const b = $("planBanner");
+    if (tot === 0) {
+      b.classList.remove("warn"); $("planBannerTxt").textContent = "No classes recorded yet.";
+    } else if (pct >= 75) {
+      b.classList.remove("warn"); $("planBannerTxt").textContent = "On track — " + pct.toFixed(1) + "% overall.";
+    } else {
+      b.classList.add("warn"); $("planBannerTxt").textContent = "Below 75% — " + pct.toFixed(1) + "% overall.";
+    }
+  }
+
+  // ---------------------------------------------------------------- flows
+  async function login() {
+    if ($("loginBtn").disabled) return;
+    clearBanner($("loginBanner"));
+    const rollNo = $("rollNo").value.trim();
+    const password = $("password").value;
+    if (!rollNo || !password) { banner($("loginBanner"), "Please enter your roll number and password."); return; }
+
+    const btn = $("loginBtn");
+    btn.disabled = true;
+
+    if (OFFLINE) {
+      setTimeout(() => {
+        btn.disabled = false; btn.textContent = "Sign in";
+        $("password").value = "";
+        render(OFFLINE_DATA);
+        show("dash");
+      }, 400);
+      return;
+    }
+
+    try {
+      const { status, json: j } = await apiJson("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rollNo, password })
+      });
+      if (status >= 400) throw new Error("Invalid Roll Number or Password");
+      $("password").value = "";
+      localStorage.setItem("nrcm_roll", rollNo);   // keeps you logged in across app restarts
+      await loadAttendance();
+    } catch (e) {
+      if (e.backendMissing && PREVIEW) {
+        enterOffline();
+        $("password").value = "";
+        render(OFFLINE_DATA);
+        show("dash");
+      } else if (e.backendMissing) {
+        banner($("loginBanner"), "Server unreachable");
+      } else {
+        banner($("loginBanner"), e.message || "Login failed.");
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign in";
+    }
+  }
+
+  async function loadAttendance() {
+    try {
+      const { status, json: j } = await apiJson("/api/attendance");
+      if (status === 401) {
+        show("login");
+        banner($("loginBanner"), j.error || "Please log in again.", true);
+        return;
+      }
+      if (status >= 400) throw new Error(j.error || "Could not load attendance.");
+      render(j);
+      show("dash");
+    } catch (e) {
+      if (e.backendMissing && PREVIEW) {
+        enterOffline();
+        $("password").value = "";
+        render(OFFLINE_DATA);
+        show("dash");
+      } else {
+        show("login");
+        banner($("loginBanner"), e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance."));
+      }
+    }
+  }
+
+  async function refresh() {
+    clearBanner($("dashBanner"));
+    document.querySelectorAll(".topline").forEach((el) => (el.textContent = "Updating…"));
+    if (OFFLINE) {
+      setTimeout(() => { updatedAt = new Date(); render(OFFLINE_DATA); }, 600);
+      return;
+    }
+    try {
+      const { status, json: j } = await apiJson("/api/attendance");
+      if (status === 401) {
+        show("login");
+        banner($("loginBanner"), j.error || "Session expired. Please log in again.", true);
+        return;
+      }
+      if (status >= 400) throw new Error(j.error || "Refresh failed.");
+      render(j);
+    } catch (e) {
+      if (e.backendMissing && PREVIEW) {
+        enterOffline();
+        render(OFFLINE_DATA);
+      } else {
+        if (DATA) render(DATA);
+        banner($("dashBanner"), (e.backendMissing ? "Server unreachable" : (e.message || "Refresh failed.")) + " (showing last loaded data)");
+      }
+    }
+  }
+
+  // ---------- auto refresh: 9:30 AM to 4:00 PM, every 30 minutes ----------
+  function nextAutoSlot() {
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    for (let day = 0; day < 8; day++) {
+      const d = new Date(now);
+      d.setDate(now.getDate() + day);
+      const key = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if (d.getDay() === 0 || HOLIDAYS[key]) continue;   // no auto refresh on Sundays / holidays
+      // every 30-min slot from 9:30 AM to 4:00 PM, plus a check 10 min before and after each (11:00 -> 10:50, 11:00, 11:10)
+      const checks = [];
+      for (let m = 9 * 60 + 30; m <= 16 * 60; m += 30) checks.push(m - 10, m, m + 10);
+      checks.sort((a, b) => a - b);
+      for (const m of checks) {
+        if (day > 0 || m > mins) {
+          d.setHours(Math.floor(m / 60), m % 60, 0, 0);
+          return d;
+        }
+      }
+    }
+    return new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  }
+  (function scheduleAutoRefresh() {
+    const delay = Math.min(Math.max(nextAutoSlot() - new Date(), 1000), 2147483647);
+    setTimeout(() => {
+      // inside the Android app the app itself refreshes and sends absent notifications
+      if (!window.NRCM && !OFFLINE && DATA) refresh();
+      scheduleAutoRefresh();
+    }, delay);
+  })();
+  window.__nrcm_onAutoRefresh = (j) => { render(j); };   // pushed by the app after each auto refresh
+
+  function logoutConfirm() { $("logoutOverlay").classList.remove("hidden"); }
+  function logoutCancel() { $("logoutOverlay").classList.add("hidden"); }
+  async function logoutDo() {
+    $("logoutOverlay").classList.add("hidden");
+    await logout();
+  }
+  async function logout() {
+    if (!OFFLINE) { try { await apiJson("/api/logout", { method: "POST" }); } catch (e) {} }
+    show("login");
+    clearBanner($("loginBanner"));
+  }
+
+  function enterOffline() {
+    OFFLINE = true;
+  }
+
+  // ---------------------------------------------------------------- init
+  (async function init() {
+    const saved = localStorage.getItem("nrcm_roll");
+    if (saved) { $("rollNo").value = saved; $("remember").checked = true; }
+
+    try {
+      const { status, json: j } = await apiJson("/api/attendance");
+      if (status === 401) { show("login"); return; }          // real mode, waiting for login
+      if (status >= 400) throw new Error(j.error || "");
+      render(j);
+      show("dash");
+    } catch (e) {
+      if (e.backendMissing) {
+        if (PREVIEW) enterOffline();
+        else banner($("loginBanner"), "Server unreachable");
+      }
+      show("login");
+    }
+  })();
+</script>
+</body>
+</html>
