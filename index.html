@@ -233,7 +233,7 @@
   .cal-info-t { font-size: 11px; color: #6B7280; }
   .dots { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
   .dots i { width: 4px; height: 4px; border-radius: 50%; background: #5B8DEF; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; touch-action: none; }
   .cal-head span { text-align: center; font-size: 9.5px; color: #6B7280; font-weight: 700; padding-bottom: 1px; }
   .cal-head .sun { color: #E53935; }
   .cell {
@@ -1164,12 +1164,16 @@
     return "mixed";
   }
 
-  function planCycle(y, m, d) {
+  // one tap-cycle on a day (state only; rendering handled by caller)
+  function cycleMark(y, m, d) {
     const k = planKey(y, m, d);
     const st = planState(y, m, d);
     if (st === "present") PLAN.marks[k] = new Array(PERIODS_N).fill(0);
     else if (st === "absent" || st === "mixed") delete PLAN.marks[k];
     else PLAN.marks[k] = new Array(PERIODS_N).fill(1);
+  }
+  function planCycle(y, m, d) {
+    cycleMark(y, m, d);
     savePlan(); renderPlanner();
   }
 
@@ -1226,8 +1230,10 @@
 
   // -------- class count popup (long-press / right-click a day) --------
   let pop = null, pressTimer = null, pressFired = false;
+  let dragSel = null;   // active slide-select across planner days (see wireLongPress)
 
   function planLongPress(y, m, d) {
+    dragSel = null;   // a long-press popup cancels any slide-select in progress
     const cur = planArr(y, m, d);
     let cnt = cur ? arrPresent(cur) : PERIODS_N;
     if (cnt > PERIODS_N) cnt = PERIODS_N;
@@ -1264,6 +1270,30 @@
       const c = e.target.closest(".cell[data-d]");
       return c ? { y: +c.dataset.y, m: +c.dataset.m, d: +c.dataset.d } : null;
     };
+    // Slide-select: apply the tap-cycle to the starting day and to every new
+    // day the finger slides onto (each day once per slide), updating colours
+    // in place; the planner re-renders once when the finger lifts.
+    const applyDragCell = (el, c) => {
+      cycleMark(c.y, c.m, c.d);
+      savePlan();
+      if (el) {
+        const st = planState(c.y, c.m, c.d);
+        el.classList.remove("st-present", "st-absent", "st-mixed", "st-holiday", "st-nw", "sun-day");
+        el.classList.add("st-" + st);
+        if (new Date(c.y, c.m, c.d).getDay() === 0 && st === "nw") el.classList.add("sun-day");
+        const sub = el.querySelector(".sub");
+        if (sub && st !== "mixed") sub.remove();
+      }
+    };
+    const finalizeDrag = () => {
+      clearTimeout(pressTimer);
+      if (dragSel && dragSel.active) {
+        pressFired = true;   // suppress the click that follows pointer-up
+        savePlan();
+        renderPlanner();
+      }
+      dragSel = null;
+    };
     grid.oncontextmenu = (e) => {
       const c = cellOf(e);
       if (c) { e.preventDefault(); planLongPress(c.y, c.m, c.d); }
@@ -1271,13 +1301,37 @@
     grid.onpointerdown = (e) => {
       const c = cellOf(e);
       if (!c) return;
+      const el = e.target.closest(".cell[data-d]");
       pressFired = false;
+      dragSel = { start: c, startEl: el, startKey: planKey(c.y, c.m, c.d),
+                  lastKey: planKey(c.y, c.m, c.d), keys: new Set(), active: false };
       pressTimer = setTimeout(() => { pressFired = true; planLongPress(c.y, c.m, c.d); }, 450);
     };
+    grid.onpointermove = (e) => {
+      if (!dragSel) return;
+      if (e.pointerType !== "touch" && e.buttons === 0) return;   // mouse hover, not dragging
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const cell = el && el.closest ? el.closest(".cell[data-d]") : null;
+      if (!cell || !grid.contains(cell)) return;
+      const c = { y: +cell.dataset.y, m: +cell.dataset.m, d: +cell.dataset.d };
+      const key = planKey(c.y, c.m, c.d);
+      if (key === dragSel.lastKey || dragSel.keys.has(key)) { dragSel.lastKey = key; return; }
+      if (!dragSel.active) {
+        dragSel.active = true;
+        clearTimeout(pressTimer);   // sliding cancels the long-press popup
+        applyDragCell(dragSel.startEl, dragSel.start);
+        dragSel.keys.add(dragSel.startKey);
+      }
+      applyDragCell(cell, c);
+      dragSel.keys.add(key);
+      dragSel.lastKey = key;
+    };
     const cancelPress = () => clearTimeout(pressTimer);
-    grid.onpointerup = cancelPress;
+    grid.onpointerup = finalizeDrag;
+    grid.onpointercancel = finalizeDrag;
     grid.onpointerleave = cancelPress;
-    grid.onpointercancel = cancelPress;
+    window.onpointerup = finalizeDrag;
+    window.onpointercancel = finalizeDrag;
     grid.onclick = (e) => {
       const c = cellOf(e);
       if (!c) return;
@@ -1708,5 +1762,5 @@
     '<button class="lo-no" onclick="logoutCancel()">Cancel</button>';
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fec2a30d462175',t:'MTc5ODI3NDIxMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fec2a30d462175',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fed3d33c79ac6d',t:'MTc5ODI3NDkxNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fed3d33c79ac6d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
