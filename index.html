@@ -1571,8 +1571,7 @@
     }
   })();
 </script>
-<!-- NRCM patch: gap caps, full-width sheet, light/dark theme, logout bottom sheet.
-     NOTE: bottom tab icons/labels intentionally untouched (keep previous style). -->
+<!-- NRCM final patch -->
 <style>
   /* top: cap the inset so an oversized value from the APK cannot leave a big gap */
   .app-bar { padding-top: calc(8px + min(var(--sat), 48px)); }
@@ -1584,20 +1583,39 @@
     padding: 12px 12px calc(88px + min(var(--sab), 48px));
   }
 
-  /* floating tab bar container (icons + labels unchanged) */
-  .tab-bar { bottom: calc(10px + min(var(--sab), 48px)); padding: 5px; gap: 4px; border-radius: 32px; }
+  /* Instagram-style tab bar */
+  .tab-bar { padding: 5px; gap: 4px; border-radius: 32px; }
+  .tab-item { height: 46px; padding: 0; justify-content: center; border-radius: 23px; }
+  .tab-item .ti, .tab-item.active .ti { background: none; width: auto; height: auto; }
+  .tab-item span:not(.ti) { display: none; }
 
-  /* light / dark switch */
+  /* sun / moon toggle */
   #screenLogin { position: relative; }
-  .theme-switch {
-    position: absolute; top: calc(12px + min(var(--sat), 48px)); right: 16px; z-index: 5;
-    display: flex; padding: 4px; border-radius: 999px; background: #EEF0F6;
+  .theme-toggle {
+    position: relative; width: 72px; height: 36px; flex-shrink: 0; padding: 0; cursor: pointer;
+    border-radius: 18px; border: 3px solid #fff; background: #D9DDEA;
+    box-shadow: 0 3px 10px rgba(20,20,60,.22), inset 0 2px 5px rgba(20,20,60,.25);
   }
-  .theme-switch button {
-    border: 0; background: none; color: #5B6270; border-radius: 999px;
-    padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  .theme-toggle .knob, .theme-toggle .ghost {
+    position: absolute; top: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
   }
-  .theme-switch button[aria-pressed="true"] { background: #fff; color: #161A26; }
+  .theme-toggle .knob { left: 0; background: #fff; color: #3F55D6; box-shadow: 0 2px 6px rgba(20,20,60,.35); transition: transform .2s; }
+  .theme-toggle .ghost { right: 1px; color: #7B839E; }
+  .theme-toggle .moon { display: none; }
+  .theme-toggle[aria-checked="true"] { background: #6B7194; border-color: #E6E8F0; }
+  .theme-toggle[aria-checked="true"] .knob { transform: translateX(36px); }
+  .theme-toggle[aria-checked="true"] .ghost { right: auto; left: 1px; color: #B9BED6; }
+  .theme-toggle[aria-checked="true"] .knob .sun, .theme-toggle .ghost .sun { display: none; }
+  .theme-toggle[aria-checked="true"] .knob .moon, .theme-toggle .ghost .moon { display: block; }
+  .theme-toggle[aria-checked="true"] .ghost .moon { display: none; }
+  .theme-toggle[aria-checked="true"] .ghost .sun { display: block; }
+  #screenLogin > .theme-toggle { position: absolute; top: calc(12px + min(var(--sat), 48px)); right: 16px; z-index: 5; }
+
+  .tab-bar { bottom: calc(min(var(--sab), 14px) + 4px); }
+  * { -webkit-tap-highlight-color: transparent; }
+  .tab-item:focus:not(:focus-visible) { outline: none; }
+  .tab-item { color: #262626; }
+  .tab-item.active { background: #EDEDED; color: #000; }
 
   /* logout popup: bottom sheet */
   #logoutOverlay { align-items: flex-end; padding: 0; }
@@ -1633,25 +1651,51 @@
   [data-theme="dark"] .login-sub { color: #A6ADBF; }
   [data-theme="dark"] .field input { background: #242836; border-color: #3A4053; }
   [data-theme="dark"] .month-tab.active .mname { color: #B5A9FF; }
-  [data-theme="dark"] .tab-item.active { background: #332E5C; color: #D3CCFF; }
+  [data-theme="dark"] .tab-bar { background: #16181D; border-color: #2A2D35; }
+  [data-theme="dark"] .tab-item { color: #F2F2F2; }
+  [data-theme="dark"] .tab-item.active { background: #30333B; color: #fff; }
   [data-theme="dark"] :is(.cell:not([class*="st-present"], [class*="st-absent"], [class*="st-holiday"], [class*="st-mixed"], .blank),
-    .pop-cancel, .pop-link.exit, .lo-no, .note-card, .theme-switch) { background: #282D3C; color: #D5D9E8; }
-  [data-theme="dark"] .theme-switch button { color: #A6ADBF; }
-  [data-theme="dark"] .theme-switch button[aria-pressed="true"] { background: #4A5166; color: #fff; }
+    .pop-cancel, .pop-link.exit, .lo-no, .note-card) { background: #282D3C; color: #D5D9E8; }
 </style>
 <script>
 (function () {
-  // theme switch on the login page (saved choice applies to the whole app)
-  const sw = document.createElement('div');
-  sw.className = 'theme-switch';
-  sw.innerHTML = '<button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>';
-  document.getElementById('screenLogin').appendChild(sw);
+  // tab icons (outline, like Instagram)
+  const icon = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const tabs = {
+    tabAttendance: ['Attendance', '<path d="M4 20V11M12 20V4M20 20v-6"/>'],
+    tabSummary: ['Summary', '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>'],
+    tabPlanner: ['Planner', '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>']
+  };
+  for (const id in tabs) {
+    const b = document.getElementById(id);
+    b.setAttribute('aria-label', tabs[id][0]);
+    b.querySelector('.ti').innerHTML = icon(tabs[id][1]);
+  }
+
+  // sun / moon toggle: login page and Planner header
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.5 19 19M19 5l-1.500 1.5M6.500 17.5 5 19"/>';
+  const moon = '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/><path d="M17 4v4M15 6h4"/>';
+  const both = icon(sun).replace('<svg', '<svg class="sun"') + icon(moon).replace('<svg', '<svg class="moon"');
+  const toggles = [];
+  function makeToggle() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'theme-toggle';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-label', 'Dark theme');
+    b.innerHTML = '<span class="ghost">' + both + '</span><span class="knob">' + both + '</span>';
+    b.querySelectorAll('svg').forEach((v) => { v.setAttribute('width', 20); v.setAttribute('height', 20); });
+    b.onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    toggles.push(b);
+    return b;
+  }
   function setTheme(t) {
     document.documentElement.dataset.theme = t;
-    sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t));
+    toggles.forEach((b) => b.setAttribute('aria-checked', t === 'dark'));
     try { localStorage.setItem('nrcm_theme', t); } catch (e) {}
   }
-  sw.onclick = (e) => { if (e.target.dataset.t) setTheme(e.target.dataset.t); };
+  document.getElementById('screenLogin').appendChild(makeToggle());
+  document.querySelector('#screenPlanner .actions').prepend(makeToggle());
   let saved = 'light';
   try { saved = localStorage.getItem('nrcm_theme') || 'light'; } catch (e) {}
   setTheme(saved);
@@ -1664,5 +1708,5 @@
     '<button class="lo-no" onclick="logoutCancel()">Cancel</button>';
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fea4b25ec47f3d',t:'MTc5ODI3Mjk4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fea4b25ec47f3d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fec2a30d462175',t:'MTc5ODI3NDIxMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fec2a30d462175',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
