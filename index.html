@@ -2006,5 +2006,52 @@ window.__nrcm_back = function () {
   });
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ff89724a0d17b7',t:'MTc5ODI4MjM1NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ff89724a0d17b7',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<style>
+  #popOverlay .pop-link.exit { display: none; }
+
+  /* everything in the popup can be copied */
+  #popOverlay, #popOverlay * { -webkit-user-select: text; user-select: text; }
+
+  /* except Save and Cancel */
+  #popOverlay .pop-save, #popOverlay .pop-cancel {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+
+  /* nothing is selectable while the finger that opened the popup is still down */
+  #popOverlay.opening, #popOverlay.opening * { -webkit-user-select: none; user-select: none; }
+</style>
+<script>
+(function () {
+  const openPopup = window.planLongPress;
+  window.planLongPress = function (y, m, d) {
+    openPopup(y, m, d);
+    const pop = $('popOverlay');
+    if (pop.classList.contains('hidden')) return;   // locked day or holiday
+    pop.classList.add('opening');
+    const done = () => {
+      setTimeout(() => pop.classList.remove('opening'), 100);
+      document.removeEventListener('touchend', done);
+      document.removeEventListener('touchcancel', done);
+      document.removeEventListener('pointerup', done);
+    };
+    document.addEventListener('touchend', done);
+    document.addEventListener('touchcancel', done);
+    document.addEventListener('pointerup', done);
+  };
+})();
+</script>
+<style>
+  #calGrid, .cal-head { gap: 4px; }
+  #calGrid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-head { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  #calGrid .cell { height: 50px; justify-content: center; text-align: center; padding: 0 1px; }
+  #calGrid .cell .num { line-height: 1.2; }
+  #calGrid .cell .hol {
+    display: block; width: min-content; margin: 2px auto 0;
+    font-size: min(7px, 1.7vw); line-height: 1.15; font-weight: 700;
+    text-align: center; letter-spacing: -.1px;
+  }
+  #calGrid .cell .dot { top: 4px; right: 4px; width: 4px; height: 4px; }
+</style>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ffa31acf16fe6e',t:'MTc5ODI4MzQwNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ffa31acf16fe6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
