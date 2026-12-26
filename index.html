@@ -1889,6 +1889,8 @@ window.__nrcm_back = function () {
     return !!(DATA && DATA.days && DATA.days.some((r) => r.date === text));
   }
 
+  const isSunday = (y, m, d) => new Date(y, m, d).getDay() === 0;
+
   const oldRender = renderPlanner, oldCycle = planCycle, oldMark = cycleMark, oldPress = planLongPress;
 
   window.renderPlanner = function () {
@@ -1896,7 +1898,7 @@ window.__nrcm_back = function () {
     // count only marks on dates that are still open
     PLAN.marks = Object.fromEntries(Object.entries(all).filter(([k]) => {
       const [y, m, d] = k.split('-').map(Number);
-      return !locked(y, m - 1, d) && !holName(m - 1, d);
+      return !locked(y, m - 1, d) && !holName(m - 1, d) && !isSunday(y, m - 1, d);
     }));
     try { oldRender(); } finally { PLAN.marks = all; }
     document.querySelectorAll('#calGrid .cell[data-d]').forEach((c) => {
@@ -1904,13 +1906,13 @@ window.__nrcm_back = function () {
     });
   };
 
-  window.cycleMark = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d)) oldMark(y, m, d); };   // also guards drag-select
-  window.planCycle = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d)) oldCycle(y, m, d); };
-  window.planLongPress = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d)) oldPress(y, m, d); };
+  window.cycleMark = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) oldMark(y, m, d); };   // also guards drag-select
+  window.planCycle = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) oldCycle(y, m, d); };
+  window.planLongPress = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) oldPress(y, m, d); };
   window.planAll = function (state) {
     const y = PLAN.year, m = PLAN.month, days = new Date(y, m + 1, 0).getDate();
     for (let d = 1; d <= days; d++) {
-      if (!locked(y, m, d) && !holName(m, d)) {
+      if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) {
         PLAN.marks[planKey(y, m, d)] = new Array(PERIODS_N).fill(state === 'present' ? 1 : 0);
       }
     }
@@ -2053,5 +2055,5 @@ window.__nrcm_back = function () {
   }
   #calGrid .cell .dot { top: 4px; right: 4px; width: 4px; height: 4px; }
 </style>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ffa31acf16fe6e',t:'MTc5ODI4MzQwNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ffa31acf16fe6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ffb2844eb4fe6e',t:'MTc5ODI4NDAzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ffb2844eb4fe6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
