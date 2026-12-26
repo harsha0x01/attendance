@@ -72,11 +72,6 @@
     border: 0; background: none; color: #2743D6; font-family: inherit;
     font-size: 14px; font-weight: 600; cursor: pointer;
   }
-  .check-row {
-    display: flex; align-items: center; gap: 10px; min-height: 44px;
-    font-size: 16px; color: #161a26; margin-bottom: 8px; cursor: pointer;
-  }
-  .check-row input { width: 20px; height: 20px; accent-color: #2743D6; flex-shrink: 0; }
   .btn-primary {
     width: 100%; height: 54px; background: #2743D6; color: #fff; border: 0;
     border-radius: 27px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
@@ -537,7 +532,7 @@
     background: #1B1E29; border-color: #343949;
   }
   [data-theme="dark"] .att-table tr:nth-child(even) td { background: #222634; }
-  [data-theme="dark"] :is(.login-title, .fl, .check-row, .field input, .att-table td .d,
+  [data-theme="dark"] :is(.login-title, .fl, .field input, .att-table td .d,
     .month-tab .mname, .stat-card .l, .sum-card .ct, .sum-row .nm, .sum-kv .v, .ring-hole .rv,
     .duo .box .v, .mrow .mlab, .ps-title, .ps-stat .v:not(.blue), .cal-title, .pop-title,
     .pop-count, .tab-arrow, .rnd-btn) { color: #EDEFF7; }
@@ -588,17 +583,16 @@
         <div class="login-title">Attendance</div>
         <div class="login-sub">Sign in to check your attendance.</div>
         <div class="login-card">
-          <form id="loginForm" onsubmit="login(); return false;">
+          <form id="loginForm" autocomplete="off" onsubmit="login(); return false;">
             <label class="fl" for="rollNo">Roll number</label>
             <div class="field">
-              <input id="rollNo" name="username" autocomplete="username" autocapitalize="characters" placeholder="Enter roll number">
+              <input id="rollNo" name="username" autocomplete="off" autocapitalize="characters" placeholder="Enter roll number">
             </div>
             <label class="fl" for="password">Password</label>
             <div class="field">
-              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password">
+              <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Enter password">
               <button class="show-btn" type="button" onclick="togglePass()">Show</button>
             </div>
-            <label class="check-row"><input type="checkbox" id="remember"> Save roll number</label>
           </form>
           <div class="banner" id="loginBanner"></div>
           <button class="btn-primary" id="loginBtn" onclick="login()">Sign in</button>
@@ -1080,6 +1074,15 @@
   }
   let PERIODS_N = 6;
   let updatedAt = null;
+  let DATA_FP = null;   // fingerprint of the data behind updatedAt
+
+  // The app cannot know when the portal changed its data — only when a fetch
+  // first brings DIFFERENT data in. That fetch moment stamps updatedAt;
+  // a refresh returning identical data leaves the time untouched.
+  function dataFingerprint(d) {
+    try { return JSON.stringify({ r: d.rollNo || "", o: d.overall, m: d.months, d: d.days }); }
+    catch (e) { return null; }
+  }
 
   function updatedText() {
     if (!updatedAt) return "";
@@ -1100,14 +1103,20 @@
   function saveSnapshot(d) {
     try {
       if (!OFFLINE && !PREVIEW && !__fromSnapshot && localStorage.getItem("nrcm_roll")) {
-        localStorage.setItem("nrcm_snapshot", JSON.stringify({ savedAt: Date.now(), data: d }));
+        localStorage.setItem("nrcm_snapshot", JSON.stringify({ savedAt: updatedAt ? updatedAt.getTime() : Date.now(), data: d }));
       }
     } catch (e) {}
   }
 
   function render(d) {
-    if (d !== DATA) updatedAt = new Date();   // fresh fetch = new update time
+    const fp = dataFingerprint(d);
+    const dataChanged = fp !== DATA_FP;
+    if (dataChanged) {
+      DATA_FP = fp;
+      if (!__fromSnapshot) updatedAt = new Date();   // stamp only when the fetched data actually changed
+    }
     DATA = d;
+    if (dataChanged) saveSnapshot(d);
     const months = sortedMonths(d.months);
     if (!SELECTED || !months.some((m) => m.id === SELECTED)) {
       SELECTED = months.length ? months[0].id : null;   // default = latest month (Dec first)
@@ -1587,18 +1596,13 @@
     const btn = $("loginBtn");
     btn.disabled = true;
 
-    // "Save roll number" ticked = this login (and last data) survive closing
-    // the app. Unticked = nothing is saved; reopening shows the login page.
-    const saveRoll = $("remember").checked;
+    // Logins are always kept saved: closing and reopening the app reopens the last data.
 
     if (OFFLINE) {
       setTimeout(() => {
         btn.disabled = false; btn.textContent = "Sign in";
         $("password").value = "";
-        try {
-          if (saveRoll) localStorage.setItem("nrcm_roll", rollNo);
-          else { localStorage.removeItem("nrcm_roll"); localStorage.removeItem("nrcm_snapshot"); }
-        } catch (e) {}
+        try { localStorage.setItem("nrcm_roll", rollNo); } catch (e) {}
         render(OFFLINE_DATA);
         show("dash");
       }, 400);
@@ -1609,17 +1613,12 @@
       const { status, json: j } = await apiJson("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rollNo, password, remember: saveRoll })
+        body: JSON.stringify({ rollNo, password, remember: true })
       });
       if (status === 401 || status === 403) throw new Error("Invalid Roll Number or Password");
       if (status >= 400) throw new Error("Server error. Please try again.");
       $("password").value = "";
-      if (saveRoll) {
-        localStorage.setItem("nrcm_roll", rollNo);   // saved login: reopening opens straight into data
-      } else {
-        localStorage.removeItem("nrcm_roll");
-        localStorage.removeItem("nrcm_snapshot");
-      }
+      localStorage.setItem("nrcm_roll", rollNo);   // logins are always kept saved: reopening opens straight into data
       if (await loadAttendance()) show("dash");
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
@@ -1647,7 +1646,6 @@
         return;
       }
       if (status >= 400) throw new Error(j.error || "Could not load attendance.");
-      saveSnapshot(j);
       render(j);
       return true;
     } catch (e) {
@@ -1667,7 +1665,7 @@
     clearErrBanners();
     document.querySelectorAll(".topline").forEach((el) => (el.textContent = "Updating…"));
     if (OFFLINE) {
-      setTimeout(() => { updatedAt = new Date(); render(OFFLINE_DATA); }, 600);
+      setTimeout(() => { render(OFFLINE_DATA); }, 600);
       return;
     }
     try {
@@ -1678,7 +1676,6 @@
         return;
       }
       if (status >= 400) throw new Error(j.error || "Refresh failed.");
-      saveSnapshot(j);
       render(j);
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
@@ -1721,7 +1718,7 @@
       scheduleAutoRefresh();
     }, delay);
   })();
-  window.__nrcm_onAutoRefresh = (j) => { saveSnapshot(j); render(j); };   // pushed by the app after each auto refresh
+  window.__nrcm_onAutoRefresh = (j) => { render(j); };   // pushed by the app after each auto refresh
 
   function logoutConfirm() { $("logoutOverlay").classList.remove("hidden"); }
   function logoutCancel() { $("logoutOverlay").classList.add("hidden"); }
@@ -1732,10 +1729,15 @@
   async function logout() {
     if (!OFFLINE) { try { await apiJson("/api/logout", { method: "POST" }); } catch (e) {} }
     try { localStorage.removeItem("nrcm_snapshot"); } catch (e) {}   // explicit logout: no saved data to reopen into
+    try { localStorage.removeItem("nrcm_roll"); } catch (e) {}        // explicit logout forgets the saved login
+    $("rollNo").value = "";
+    $("password").value = "";
     try { localStorage.removeItem("nrcm_plan"); } catch (e) {}
     PLAN.marks = {};
     DATA = null;
     SELECTED = null;
+    DATA_FP = null;
+    updatedAt = null;
     show("login");
     clearBanner($("loginBanner"));
   }
@@ -1826,18 +1828,20 @@
       switchTab("attendance");
       return true;
     }
+    // Attendance: same as tapping the logout button
+    if (!$("screenDash").classList.contains("hidden")) { logoutConfirm(); return true; }
+    // login or loading page: let Android close the app
     return false;
   };
 
   // ---------------------------------------------------------------- init
   (async function init() {
     show("loading");   // stay here until the saved session is checked (no login flash)
-    const saved = localStorage.getItem("nrcm_roll");
-    if (saved) { $("rollNo").value = saved; $("remember").checked = true; }
+    const saved = localStorage.getItem("nrcm_roll");   // logins are always kept saved
+    if (saved) $("rollNo").value = saved;
 
-    // Saved login ("Save roll number" was ticked): open straight onto the last
-    // data instantly, then quietly check the portal for fresh data below.
-    // No saved login -> no snapshot -> the login page, exactly as asked.
+    // Saved login: open straight onto the last data instantly, then quietly
+    // check the portal for fresh data below. No saved login -> login page.
     let cached = false;
     if (!PREVIEW && saved) {
       try {
@@ -1862,7 +1866,6 @@
         if (cached) {
           // Saved login no longer works: forget the saved data and ask to log in.
           try { localStorage.removeItem("nrcm_snapshot"); localStorage.removeItem("nrcm_roll"); } catch (e) {}
-          $("remember").checked = false;
           show("login");
           banner($("loginBanner"), j.error || "Please log in again.", true);
         } else {
@@ -1871,7 +1874,6 @@
         return;
       }
       if (status >= 400) throw new Error(j.error || "");
-      saveSnapshot(j);
       render(j);
       if (!cached) show("dash");   // quiet check: stay on the tab the user is on
     } catch (e) {
@@ -2003,5 +2005,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ffe8051d73a994',t:'MTc5ODI4NjIyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ffe8051d73a994',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70061605bd28031',t:'MTc5ODI5MTIwMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70061605bd28031',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
