@@ -22,6 +22,19 @@
   .hidden { display: none !important; }
   .scroll { flex: 1; overflow-y: auto; padding: 12px 12px 26px; }
   .scroll::-webkit-scrollbar { width: 0; }
+  /* Main screens are a rounded "sheet" floating on the purple header colour:
+     the white content starts just below the compact app bar with a small gap,
+     and the purple shows in the sheet's rounded corners. */
+  #screenDash, #screenSummary, #screenPlanner {
+    background: linear-gradient(90deg, #4536A8, #5A48C8);
+  }
+  #screenDash .scroll, #screenSummary .scroll, #screenPlanner .scroll {
+    margin: 10px 10px 12px;
+    border-radius: 24px;
+    background: #F2F5FA;
+    padding: 14px 12px calc(96px + var(--sab));   /* clear the floating tab bar */
+    box-shadow: 0 12px 32px rgba(18,8,64,.28);
+  }
 
   /* ---------------- login screen ---------------- */
   .app-hero {
@@ -38,28 +51,37 @@
   .hero-title { font-size: 22px; font-weight: 800; letter-spacing: .2px; }
   .hero-sub { font-size: 12px; opacity: .85; margin-top: 4px; line-height: 1.5; }
   .login-card {
-    margin: -16px 18px 0; background: #fff; border-radius: 18px; padding: 20px 18px;
-    box-shadow: 0 12px 30px rgba(69,54,168,.18);
+    margin: 0; background: #fff; border: 1px solid #E3E6EC; border-radius: 24px; padding: 22px;
+    box-shadow: 0 12px 32px rgba(27,37,100,.08);
   }
-  .field {
-    border: 1.6px solid #D8DFEA; border-radius: 12px; padding: 11px 14px; margin-top: 14px;
-    background: #FBFCFE;
+  .field { position: relative; margin-bottom: 16px; }
+  .fl {
+    display: block; font-size: 14px; font-weight: 600; color: #161a26; margin-bottom: 8px;
   }
-  .field:focus-within { border-color: #5A48C8; background: #fff; }
-  .field .fl { font-size: 11px; color: #5A48C8; font-weight: 800; letter-spacing: .4px; }
-  .field input::placeholder { color: #9AA3B5; }
+  .field input::placeholder { color: #8A93A8; }
   .field input {
-    width: 100%; border: 0; outline: 0; font-size: 15px; color: #1A2233; margin-top: 3px; background: transparent;
+    width: 100%; height: 52px; padding: 0 20px; font-size: 16px; color: #161a26;
+    border: 1px solid #D6DAE4; border-radius: 26px; background: #F7F8FC; outline: none;
   }
-  .field .row { display: flex; align-items: center; }
-  .field .row input { flex: 1; }
-  .show-btn { border: 0; background: none; color: #5A48C8; font-size: 10.5px; font-weight: 800; cursor: pointer; }
-  .check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: #44506a; }
-  .check-row input { accent-color: #5A48C8; }
+  .field input:focus {
+    border-color: #2743D6; background: #fff; box-shadow: 0 0 0 3px rgba(39,67,214,.15);
+  }
+  #password { padding-right: 72px; }
+  .show-btn {
+    position: absolute; right: 8px; top: 4px; height: 44px; padding: 0 12px;
+    border: 0; background: none; color: #2743D6; font-family: inherit;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .check-row {
+    display: flex; align-items: center; gap: 10px; min-height: 44px;
+    font-size: 16px; color: #161a26; margin-bottom: 8px; cursor: pointer;
+  }
+  .check-row input { width: 20px; height: 20px; accent-color: #2743D6; flex-shrink: 0; }
   .btn-primary {
-    width: 100%; background: linear-gradient(135deg, #4536A8, #5A48C8); color: #fff; border: 0;
-    padding: 15px; border-radius: 13px; font-size: 15.5px; font-weight: 700; margin-top: 16px; cursor: pointer;
+    width: 100%; height: 54px; background: #2743D6; color: #fff; border: 0;
+    border-radius: 27px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
   }
+  .btn-primary:active { transform: scale(.98); }
   .btn-primary:disabled { opacity: .65; cursor: wait; }
 
 
@@ -73,7 +95,7 @@
   /* ---------------- attendance screen ---------------- */
   .app-bar {
     background: linear-gradient(90deg, #4536A8, #5A48C8); color: #fff;
-    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    padding: 8px 16px 10px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
   }
   .app-bar .t { font-size: 16px; font-weight: 800; }
   .app-bar .roll { font-size: 10px; opacity: .85; margin-top: 1px; }
@@ -142,8 +164,11 @@
 
   /* ---------------- bottom tab bar ---------------- */
   .tab-bar {
-    flex-shrink: 0; display: flex; background: #fff; border-top: 1px solid #E1E6F2;
-    padding: 7px 12px 10px; box-shadow: 0 -4px 16px rgba(30,50,120,.06); z-index: 20;
+    /* Floating rounded bar overlaid on the screen (Instagram-style): the
+       screen itself stays visible around / below its rounded corners. */
+    position: absolute; left: 12px; right: 12px; bottom: calc(10px + var(--sab));
+    display: flex; background: #fff; border: 1px solid #E7EAF3; border-radius: 28px;
+    padding: 8px 10px; box-shadow: 0 12px 30px rgba(24,20,80,.22); z-index: 30;
   }
   .tab-item {
     flex: 1; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column;
@@ -282,26 +307,24 @@
   /* ---------------- login (simple) ---------------- */
   .login-page {
     display: flex; flex-direction: column; justify-content: center;
-    padding: 20px 0 44px;
+    background: #fff;
+    padding: 20px 24px 44px;
     /* keep the login form a tidy centered column on wide screens instead of
        stretching the roll-number / password fields across the whole page */
-    width: 100%; max-width: 440px; align-self: center;
+    width: 100%; max-width: 408px; align-self: center;
+  }
+  .login-tick {
+    width: 72px; height: 72px; border-radius: 50%; background: #2743D6;
+    display: grid; place-items: center; margin: 0 auto 24px; align-self: center; flex-shrink: 0;
+    box-shadow: 0 10px 24px rgba(39,67,214,.25);
   }
   .login-title {
-    font-size: 26px; font-weight: 800; color: #232B57; text-align: center;
-    letter-spacing: .2px; line-height: 1.2;
+    font-size: 32px; font-weight: 800; color: #161A26; text-align: center;
+    margin-bottom: 8px; line-height: 1.15;
   }
   .login-sub {
-    font-size: 13.5px; color: #6E7891; text-align: center; margin-top: 7px; font-weight: 500;
+    font-size: 15px; color: #5B6270; text-align: center; margin-bottom: 28px;
   }
-  .login-divider {
-    display: flex; align-items: center; gap: 10px;
-    width: 64%; margin: 20px auto 22px;
-  }
-  .login-divider::before, .login-divider::after {
-    content: ""; flex: 1; height: 1px; background: #D9DFEE;
-  }
-  .login-divider i { width: 6px; height: 6px; border-radius: 50%; background: #5A48C8; }
   .login-page .login-card { margin: 0; }
 
   /* ---------------- startup loading (no login flash) ---------------- */
@@ -418,9 +441,9 @@
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
   }
-  .app-bar    { padding-top: calc(12px + var(--sat)); }
+  .app-bar    { padding-top: calc(8px + var(--sat)); }
   .login-page { padding-top: calc(20px + var(--sat)); padding-bottom: calc(44px + var(--sab)); }
-  .tab-bar    { padding-bottom: calc(10px + var(--sab)); }
+  .tab-bar    { bottom: calc(10px + var(--sab)); }
 </style>
 </head>
 <body>
@@ -441,23 +464,23 @@
     <!-- ================= LOGIN ================= -->
     <div class="screen hidden" id="screenLogin">
       <div class="scroll login-page">
-        <div class="login-title">NRCM Attendance</div>
-        <div class="login-sub">Student Attendance Portal</div>
-        <div class="login-divider"><i></i></div>
+        <div class="login-tick" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </div>
+        <div class="login-title">Attendance</div>
+        <div class="login-sub">Sign in to check your attendance.</div>
         <div class="login-card">
           <form id="loginForm" onsubmit="login(); return false;">
+            <label class="fl" for="rollNo">Roll number</label>
             <div class="field">
-              <div class="fl">ROLL NUMBER</div>
-              <input id="rollNo" name="username" autocomplete="username" placeholder="Enter your roll number">
+              <input id="rollNo" name="username" autocomplete="username" autocapitalize="characters" placeholder="Enter roll number">
             </div>
+            <label class="fl" for="password">Password</label>
             <div class="field">
-              <div class="fl">PASSWORD</div>
-              <div class="row">
-                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password">
-                <button class="show-btn" type="button" onclick="togglePass()">SHOW</button>
-              </div>
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password">
+              <button class="show-btn" type="button" onclick="togglePass()">Show</button>
             </div>
-            <label class="check-row"><input type="checkbox" id="remember"> Remember roll number</label>
+            <label class="check-row"><input type="checkbox" id="remember"> Save roll number</label>
           </form>
           <div class="banner" id="loginBanner"></div>
           <button class="btn-primary" id="loginBtn" onclick="login()">Sign in</button>
@@ -734,7 +757,7 @@
     const p = $("password");
     p.type = p.type === "password" ? "text" : "password";
     const lbl = document.querySelector(".show-btn");
-    if (lbl) lbl.textContent = p.type === "password" ? "SHOW" : "HIDE";
+    if (lbl) lbl.textContent = p.type === "password" ? "Show" : "Hide";
   }
 
   function banner(el, msg, info = false) {
@@ -944,9 +967,21 @@
     });
   }, 30000);
 
+  // Last good attendance, saved ONLY when the user ticked "Save roll number",
+  // so a saved login reopens instantly on the dashboard (then quietly refreshes).
+  let __fromSnapshot = false;
+  function saveSnapshot(d) {
+    try {
+      if (!OFFLINE && !PREVIEW && !__fromSnapshot && localStorage.getItem("nrcm_roll")) {
+        localStorage.setItem("nrcm_snapshot", JSON.stringify({ savedAt: Date.now(), data: d }));
+      }
+    } catch (e) {}
+  }
+
   function render(d) {
     if (d !== DATA) updatedAt = new Date();   // fresh fetch = new update time
     DATA = d;
+    saveSnapshot(d);
     const months = sortedMonths(d.months);
     if (!SELECTED || !months.some((m) => m.id === SELECTED)) {
       SELECTED = months.length ? months[0].id : null;   // default = latest month (Dec first)
@@ -1329,10 +1364,18 @@
     const btn = $("loginBtn");
     btn.disabled = true;
 
+    // "Save roll number" ticked = this login (and last data) survive closing
+    // the app. Unticked = nothing is saved; reopening shows the login page.
+    const saveRoll = $("remember").checked;
+
     if (OFFLINE) {
       setTimeout(() => {
         btn.disabled = false; btn.textContent = "Sign in";
         $("password").value = "";
+        try {
+          if (saveRoll) localStorage.setItem("nrcm_roll", rollNo);
+          else { localStorage.removeItem("nrcm_roll"); localStorage.removeItem("nrcm_snapshot"); }
+        } catch (e) {}
         render(OFFLINE_DATA);
         show("dash");
       }, 400);
@@ -1343,11 +1386,16 @@
       const { status, json: j } = await apiJson("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rollNo, password })
+        body: JSON.stringify({ rollNo, password, remember: saveRoll })
       });
       if (status >= 400) throw new Error("Invalid Roll Number or Password");
       $("password").value = "";
-      localStorage.setItem("nrcm_roll", rollNo);   // keeps you logged in across app restarts
+      if (saveRoll) {
+        localStorage.setItem("nrcm_roll", rollNo);   // saved login: reopening opens straight into data
+      } else {
+        localStorage.removeItem("nrcm_roll");
+        localStorage.removeItem("nrcm_snapshot");
+      }
       await loadAttendance();
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
@@ -1457,6 +1505,7 @@
   }
   async function logout() {
     if (!OFFLINE) { try { await apiJson("/api/logout", { method: "POST" }); } catch (e) {} }
+    try { localStorage.removeItem("nrcm_snapshot"); } catch (e) {}   // explicit logout: no saved data to reopen into
     show("login");
     clearBanner($("loginBanner"));
   }
@@ -1471,20 +1520,56 @@
     const saved = localStorage.getItem("nrcm_roll");
     if (saved) { $("rollNo").value = saved; $("remember").checked = true; }
 
+    // Saved login ("Save roll number" was ticked): open straight onto the last
+    // data instantly, then quietly check the portal for fresh data below.
+    // No saved login -> no snapshot -> the login page, exactly as asked.
+    let cached = false;
+    if (!PREVIEW && saved) {
+      try {
+        const snap = JSON.parse(localStorage.getItem("nrcm_snapshot") || "null");
+        if (snap && snap.data) {
+          __fromSnapshot = true;
+          render(snap.data);
+          __fromSnapshot = false;
+          if (snap.savedAt) {
+            updatedAt = new Date(snap.savedAt);
+            document.querySelectorAll(".topline").forEach((el) => (el.textContent = updatedText()));
+          }
+          show("dash");
+          cached = true;
+        }
+      } catch (e) { __fromSnapshot = false; }
+    }
+
     try {
       const { status, json: j } = await apiJson("/api/attendance");
-      if (status === 401) { show("login"); return; }          // real mode, waiting for login
+      if (status === 401) {
+        if (cached) {
+          // Saved login no longer works: forget the saved data and ask to log in.
+          try { localStorage.removeItem("nrcm_snapshot"); localStorage.removeItem("nrcm_roll"); } catch (e) {}
+          $("remember").checked = false;
+          show("login");
+          banner($("loginBanner"), j.error || "Please log in again.", true);
+        } else {
+          show("login");   // real mode, waiting for login
+        }
+        return;
+      }
       if (status >= 400) throw new Error(j.error || "");
       render(j);
       show("dash");
     } catch (e) {
-      if (e.backendMissing) {
-        if (PREVIEW) enterOffline();
-        else banner($("loginBanner"), "Server unreachable");
+      if (e.backendMissing && PREVIEW) {
+        enterOffline();
+        show("login");
+      } else if (cached) {
+        banner($("dashBanner"), (e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance.")) + " (showing last loaded data)");
+      } else {
+        if (e.backendMissing) banner($("loginBanner"), "Server unreachable");
+        show("login");
       }
-      show("login");
     }
   })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fa1595fd848826',t:'MTc5ODIyNTE4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fa1595fd848826',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fe776d2a3f285b',t:'MTc5ODI3MTEzMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fe776d2a3f285b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
