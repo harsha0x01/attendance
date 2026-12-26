@@ -1671,22 +1671,24 @@
   .tab-item { color: #262626; }
   .tab-item.active { background: #EDEDED; color: #000; }
 
-  /* logout popup: bottom sheet */
-  #logoutOverlay { align-items: flex-end; padding: 0; }
+  /* logout popup: centered dialog */
+  #logoutOverlay { align-items: center; padding: 28px; }
   #logoutOverlay .pop-card {
-    border-radius: 28px 28px 0 0; text-align: center;
-    padding: 12px 20px calc(20px + min(var(--sab), 48px)); animation: sheet-up .2s ease-out;
+    max-width: 340px; border-radius: 24px; text-align: center;
+    padding: 24px 20px 18px; animation: pop-in .18s ease-out;
   }
-  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes pop-in { from { opacity: 0; transform: scale(.92); } }
   @media (prefers-reduced-motion: reduce) { #logoutOverlay .pop-card { animation: none; } }
-  .grab { width: 40px; height: 4px; border-radius: 2px; background: #C9CEDA; margin: 0 auto 20px; }
   #logoutOverlay .pop-title { font-size: 19px; }
   #logoutOverlay .pop-sub { font-size: 13px; margin: 6px 0 20px; }
   #logoutOverlay button {
     display: block; width: 100%; height: 50px; border: 0; border-radius: 25px;
     font-size: 15px; font-weight: 700; cursor: pointer;
   }
-  .lo-yes { background: #E5393F; color: #fff; margin-bottom: 8px; }
+  .lo-row { display: flex; gap: 10px; }
+  .lo-row button { flex: 1; }
+  #logoutOverlay .lo-yes { margin: 0; }
+  .lo-yes { background: #E5393F; color: #fff; }
   .lo-no { background: #F1F3F9; color: #2B3550; }
 
   /* dark theme */
@@ -1756,11 +1758,37 @@
 
   // logout popup content (same functions as before)
   document.querySelector('#logoutOverlay .pop-card').innerHTML =
-    '<div class="grab"></div><div class="pop-title">Log out of NRCM Attendance?</div>' +
+    '<div class="pop-title">Log out of Attendance?</div>' +
     '<div class="pop-sub">You will need your password to sign in again.</div>' +
-    '<button class="lo-yes" onclick="logoutDo()">Log out</button>' +
-    '<button class="lo-no" onclick="logoutCancel()">Cancel</button>';
+    '<div class="lo-row">' +
+    '<button class="lo-no" onclick="logoutCancel()">Cancel</button>' +
+    '<button class="lo-yes" onclick="logoutDo()">Log out</button></div>';
+
+  // swipe between tabs (swipe left = next tab, right = previous)
+  const order = ['attendance', 'summary', 'planner'];
+  const screens = ['screenDash', 'screenSummary', 'screenPlanner'];
+  const area = document.querySelector('.phone-screen');
+  let x = null, y = null;
+
+  area.addEventListener('touchstart', (e) => {
+    x = null;
+    // leave the month row, planner calendar drag-select, popups and tab bar alone
+    if (e.touches.length > 1 || e.target.closest('.month-tabs, .cal-grid, .pop-overlay, .tab-bar')) return;
+    x = e.touches[0].clientX;
+    y = e.touches[0].clientY;
+  }, { passive: true });
+
+  area.addEventListener('touchend', (e) => {
+    if (x === null) return;
+    const dx = e.changedTouches[0].clientX - x;
+    const dy = e.changedTouches[0].clientY - y;
+    x = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const now = screens.findIndex((id) => !document.getElementById(id).classList.contains('hidden'));
+    const next = now + (dx < 0 ? 1 : -1);
+    if (now >= 0 && order[next]) switchTab(order[next]);
+  }, { passive: true });
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fed3d33c79ac6d',t:'MTc5ODI3NDkxNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fed3d33c79ac6d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fef0cf99bc7ea9',t:'MTc5ODI3NjEwMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fef0cf99bc7ea9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
