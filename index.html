@@ -1071,6 +1071,16 @@
     return n || 6;
   }
   let PERIODS_N = 6;
+  // 32 classes -> "5 days 2 classes" (full days + remaining classes; a zero part is omitted)
+  function fmtDaysClasses(n, per) {
+    const p = per || PERIODS_N || 6;
+    const days = Math.floor(n / p);
+    const rem = n % p;
+    const parts = [];
+    if (days > 0) parts.push(days + (days === 1 ? " day" : " days"));
+    if (rem > 0) parts.push(rem + (rem === 1 ? " class" : " classes"));
+    return parts.length ? parts.join(" ") : "0 classes";
+  }
   let updatedAt = null;
   let DATA_FP = null;   // fingerprint of the data behind updatedAt
 
@@ -1199,19 +1209,17 @@
 
     // show ONLY the relevant section: bunk when >= 75%, need-to-attend when below
     if (o.safe) {
-      const days = Math.floor(o.maxMissable / N);
       $("sumAdvIcon").textContent = "🛡";
       $("sumAdvLabel").textContent = "YOU CAN BUNK";
-      $("sumAdvBig").textContent = days + (days === 1 ? " day" : " days");
+      $("sumAdvBig").textContent = fmtDaysClasses(o.maxMissable, N);
       $("sumAdvBig").style.color = "#2E7D32";
-      $("sumAdvSub").textContent = "( " + o.maxMissable + (o.maxMissable === 1 ? " class" : " classes") + " )";
+      $("sumAdvSub").textContent = "";
     } else {
-      const days = Math.ceil(o.additionalToReach75 / N);
       $("sumAdvIcon").textContent = "🎯";
       $("sumAdvLabel").textContent = "DAYS TO REACH 75%";
-      $("sumAdvBig").textContent = days + (days === 1 ? " day" : " days");
+      $("sumAdvBig").textContent = fmtDaysClasses(o.additionalToReach75, N);
       $("sumAdvBig").style.color = "#E64A19";
-      $("sumAdvSub").textContent = "( " + o.additionalToReach75 + (o.additionalToReach75 === 1 ? " class" : " classes") + " )";
+      $("sumAdvSub").textContent = "";
     }
 
     $("sumMonths").innerHTML = sortedMonths(d.months).map((m) => {
@@ -1570,16 +1578,12 @@
       b.classList.remove("warn"); $("planBannerTxt").textContent = "No classes recorded yet.";
     } else if (pct >= 75) {
       const bunk = Math.max(0, Math.floor(pres / 0.75 - tot));
-      const bDays = Math.floor(bunk / PERIODS_N);
       b.classList.remove("warn");
-      $("planBannerTxt").textContent = "You can bunk " + bDays + " day" + (bDays === 1 ? "" : "s") +
-        " (" + bunk + " class" + (bunk === 1 ? "" : "es") + ").";
+      $("planBannerTxt").textContent = "You can bunk " + fmtDaysClasses(bunk) + ".";
     } else {
       const need = Math.ceil((0.75 * tot - pres) / 0.25);
-      const nDays = Math.ceil(need / PERIODS_N);
       b.classList.add("warn");
-      $("planBannerTxt").textContent = "Attend " + nDays + " day" + (nDays === 1 ? "" : "s") +
-        " (" + need + " class" + (need === 1 ? "" : "es") + ") to reach 75%.";
+      $("planBannerTxt").textContent = "Attend " + fmtDaysClasses(need) + " to reach 75%.";
     }
   }
 
@@ -2003,5 +2007,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70086d54c533147',t:'MTc5ODI5MjczNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70086d54c533147',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a700f7c72f433f08',t:'MTc5ODI5NzM2MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a700f7c72f433f08',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
