@@ -20,7 +20,7 @@
   }
   .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .hidden { display: none !important; }
-  .scroll { flex: 1; overflow-y: auto; padding: 12px 12px 26px; }
+  .scroll { flex: 1; overflow-y: auto; padding: 12px 12px 26px; overscroll-behavior-y: contain; }
   .scroll::-webkit-scrollbar { width: 0; }
   /* Main screens are a rounded "sheet" floating on the purple header colour:
      the white content starts just below the compact app bar with a small gap,
@@ -190,7 +190,6 @@
   .plan-card:first-child { margin-top: 2px; }
   .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .ps-title { font-size: 15px; font-weight: 800; color: #1F2430; }
-  .ps-sub { font-size: 10.5px; color: #8A93A8; margin-top: 3px; }
   .pd-chip {
     background: #1F2A44; color: #fff; border: 0; border-radius: 999px; padding: 8px 13px;
     font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
@@ -233,22 +232,28 @@
   .cal-info-t { font-size: 11px; color: #6B7280; }
   .dots { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
   .dots i { width: 4px; height: 4px; border-radius: 50%; background: #5B8DEF; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; touch-action: none; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; touch-action: none; }
   .cal-head span { text-align: center; font-size: 9.5px; color: #6B7280; font-weight: 700; padding-bottom: 1px; }
   .cal-head .sun { color: #E53935; }
   .cell {
-    position: relative; height: 42px; border-radius: 12px; background: #ECEEF8; color: #9AA3C0;
+    position: relative; height: 50px; border-radius: 12px; background: #ECEEF8; color: #9AA3C0;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 1px; text-align: center;
     font-size: 12px; font-weight: 700; cursor: pointer; user-select: none;
   }
   .cell.blank { background: transparent; cursor: default; }
-  .cell .hol { font-size: 6.5px; color: #B7791F; font-weight: 800; line-height: 1.1; }
-  .cell .dot { position: absolute; top: 4px; right: 5px; width: 4.5px; height: 4.5px; border-radius: 50%; background: #F59E0B; }
+  .cell .hol { display: block; width: min-content; margin: 2px auto 0; font-size: min(7px, 1.7vw); line-height: 1.15; font-weight: 700; text-align: center; letter-spacing: -.1px; color: #B7791F; }
+  .cell .dot { position: absolute; top: 4px; right: 4px; width: 4px; height: 4px; border-radius: 50%; background: #F59E0B; }
   .cell.sun-day { color: #E53935; }
   .cell.st-present { background: #D9F2E0; color: #2E7D32; }
   .cell.st-absent { background: #FFE1E6; color: #E53935; }
   .cell.st-holiday { background: #FFF3D9; color: #B7791F; }
   .cell.today { box-shadow: 0 0 0 2px #2962FF; background: #fff; color: #2962FF; }
+  .cell.today.st-present { background: #D9F2E0; color: #2E7D32; }
+  .cell.today.st-absent { background: #FFE1E6; color: #E53935; }
+  .cell.today.st-mixed { background: #FFE7D6; color: #C2571F; }
+  .cell.today.st-holiday { background: #FFF3D9; color: #B7791F; }
+  .cell.locked { opacity: .4; cursor: default; }
   .cal-actions { display: flex; gap: 8px; margin-top: 13px; }
   .pill {
     border: 0; border-radius: 999px; padding: 10px 6px; font-size: 10.5px; font-weight: 800;
@@ -274,6 +279,7 @@
   .plan-reset.confirm { background: #F5D690; color: #8A5A12; }
   .cell.st-mixed { background: #FFE7D6; color: #C2571F; }
   .cell .sub { font-size: 6.5px; font-weight: 800; line-height: 1.1; opacity: .85; }
+  .cell .num { line-height: 1.2; }
   .lg-mx { background: #FFE7D6; }
 
   /* ---------------- summary tab ---------------- */
@@ -385,6 +391,14 @@
     cursor: pointer; background: #E6EFFF; color: #3F6FE0;
   }
   .pop-link.exit { background: #F1F3F9; color: #44506A; }
+  #popOverlay .pop-link.exit { display: none; }
+  /* everything in the popup can be copied, except Save and Cancel */
+  #popOverlay, #popOverlay * { -webkit-user-select: text; user-select: text; }
+  #popOverlay .pop-save, #popOverlay .pop-cancel {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  /* nothing is selectable while the finger that opened the popup is still down */
+  #popOverlay.opening, #popOverlay.opening * { -webkit-user-select: none; user-select: none; }
   .topline {
     display: block; min-height: 14px; line-height: 1.4;
     text-align: right; font-size: 10px; font-weight: 700; color: #8A93A8;
@@ -448,6 +462,106 @@
   .app-bar    { padding-top: calc(8px + var(--sat)); }
   .login-page { padding-top: calc(20px + var(--sat)); padding-bottom: calc(44px + var(--sab)); }
   .tab-bar    { bottom: calc(10px + var(--sab)); }
+  /* top: cap the inset so an oversized value from the APK cannot leave a big gap */
+  .app-bar { padding-top: calc(8px + min(var(--sat), 48px)); }
+  .phone { position: fixed; inset: 0; height: auto; }
+
+  /* full width and bottom: purple stays only behind the header */
+  #screenDash .scroll, #screenSummary .scroll, #screenPlanner .scroll {
+    margin: 0; border-radius: 24px 24px 0 0; box-shadow: none;
+    padding: 12px 12px calc(88px + min(var(--sab), 48px));
+  }
+
+  /* Instagram-style tab bar */
+  .tab-bar { padding: 5px; gap: 4px; border-radius: 32px; }
+  .tab-item { height: 46px; padding: 0; justify-content: center; border-radius: 23px; }
+  .tab-item .ti, .tab-item.active .ti { background: none; width: auto; height: auto; }
+  .tab-item span:not(.ti) { display: none; }
+
+  /* sun / moon toggle */
+  #screenLogin { position: relative; }
+  .theme-toggle {
+    position: relative; width: 72px; height: 36px; flex-shrink: 0; padding: 0; cursor: pointer;
+    border-radius: 18px; border: 3px solid #fff; background: #D9DDEA;
+    box-shadow: 0 3px 10px rgba(20,20,60,.22), inset 0 2px 5px rgba(20,20,60,.25);
+  }
+  .theme-toggle .knob, .theme-toggle .ghost {
+    position: absolute; top: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+  }
+  .theme-toggle .knob { left: 0; background: #fff; color: #3F55D6; box-shadow: 0 2px 6px rgba(20,20,60,.35); transition: transform .2s; }
+  .theme-toggle .ghost { right: 1px; color: #7B839E; }
+  .theme-toggle .moon { display: none; }
+  .theme-toggle[aria-checked="true"] { background: #6B7194; border-color: #E6E8F0; }
+  .theme-toggle[aria-checked="true"] .knob { transform: translateX(36px); }
+  .theme-toggle[aria-checked="true"] .ghost { right: auto; left: 1px; color: #B9BED6; }
+  .theme-toggle[aria-checked="true"] .knob .sun, .theme-toggle .ghost .sun { display: none; }
+  .theme-toggle[aria-checked="true"] .knob .moon, .theme-toggle .ghost .moon { display: block; }
+  .theme-toggle[aria-checked="true"] .ghost .moon { display: none; }
+  .theme-toggle[aria-checked="true"] .ghost .sun { display: block; }
+  #screenLogin > .theme-toggle { position: absolute; top: calc(12px + min(var(--sat), 48px)); right: 16px; z-index: 5; }
+
+  .tab-bar { bottom: calc(min(var(--sab), 14px) + 4px); }
+  .phone-screen .screen .scroll { touch-action: pan-y; }
+  .screen.sliding { position: absolute; inset: 0; will-change: transform; }
+  * { -webkit-tap-highlight-color: transparent; }
+  .tab-item:focus:not(:focus-visible) { outline: none; }
+  .tab-item { color: #262626; }
+  .tab-item.active { background: #EDEDED; color: #000; }
+
+  /* logout popup: centered dialog */
+  #logoutOverlay { align-items: center; padding: 28px; }
+  #logoutOverlay .pop-card {
+    max-width: 340px; border-radius: 24px; text-align: center;
+    padding: 24px 20px 18px; animation: pop-in .18s ease-out;
+  }
+  @keyframes pop-in { from { opacity: 0; transform: scale(.92); } }
+  @media (prefers-reduced-motion: reduce) { #logoutOverlay .pop-card { animation: none; } }
+  #logoutOverlay .pop-title { font-size: 19px; }
+  #logoutOverlay .pop-sub { font-size: 13px; margin: 6px 0 20px; }
+  #logoutOverlay button {
+    display: block; width: 100%; height: 50px; border: 0; border-radius: 25px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .lo-row { display: flex; gap: 10px; }
+  .lo-row button { flex: 1; }
+  #logoutOverlay .lo-yes { margin: 0; }
+  .lo-yes { background: #E5393F; color: #fff; }
+  .lo-no { background: #F1F3F9; color: #2B3550; }
+
+  /* dark theme */
+  html[data-theme="dark"] { color-scheme: dark; }
+  [data-theme="dark"] :is(body, .phone, .phone-screen, .login-page),
+  [data-theme="dark"] :is(#screenDash, #screenSummary, #screenPlanner) .scroll { background: #0F1118; }
+  [data-theme="dark"] :is(.login-card, .stat-card, .sum-card, .duo .box, .plan-card, .plan-legend,
+    .att-table, .att-table td, .tab-bar, .pop-card, .ring-hole, .tab-arrow, .rnd-btn) {
+    background: #1B1E29; border-color: #343949;
+  }
+  [data-theme="dark"] .att-table tr:nth-child(even) td { background: #222634; }
+  [data-theme="dark"] :is(.login-title, .fl, .check-row, .field input, .att-table td .d,
+    .month-tab .mname, .stat-card .l, .sum-card .ct, .sum-row .nm, .sum-kv .v, .ring-hole .rv,
+    .duo .box .v, .mrow .mlab, .ps-title, .ps-stat .v:not(.blue), .cal-title, .pop-title,
+    .pop-count, .tab-arrow, .rnd-btn) { color: #EDEFF7; }
+  [data-theme="dark"] .login-sub { color: #A6ADBF; }
+  [data-theme="dark"] .field input { background: #242836; border-color: #3A4053; }
+  [data-theme="dark"] .month-tab.active .mname { color: #B5A9FF; }
+  [data-theme="dark"] .tab-bar { background: #16181D; border-color: #2A2D35; }
+  [data-theme="dark"] .tab-item { color: #F2F2F2; }
+  [data-theme="dark"] .tab-item.active { background: #30333B; color: #fff; }
+  [data-theme="dark"] :is(.cell:not([class*="st-present"], [class*="st-absent"], [class*="st-holiday"], [class*="st-mixed"], .blank),
+    .pop-cancel, .pop-link.exit, .lo-no, .note-card) { background: #282D3C; color: #D5D9E8; }
+  .screen { position: relative; }
+  .pull-loader {
+    position: absolute; left: 0; right: 0; height: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; pointer-events: none;
+  }
+  .pull-loader svg { width: 40px; height: 40px; flex-shrink: 0; fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+  .pull-loader .track { stroke: rgba(255,255,255,.25); stroke-width: 3; }
+  .pull-loader .arc { stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 20px 20px; }
+  .pull-loader .tick { stroke-width: 3; }
+  .pull-loader.loading .arc { stroke-dashoffset: 65; animation: ring-turn .8s linear infinite; }
+  .pull-loader.loading .tick { stroke-dasharray: 30; animation: tick-draw .8s ease-in-out infinite alternate; }
+  @keyframes ring-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+  @keyframes tick-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
 </style>
 </head>
 <body>
@@ -605,6 +719,8 @@
         </div>
 
         <div class="note-card">ℹ️ 75% attendance is required to be eligible.</div>
+
+        <div class="banner" id="sumBanner"></div>
       </div>
     </div>
 
@@ -692,6 +808,8 @@
         </div>
 
         <button class="plan-reset" id="planReset" onclick="planResetAll()">⚠️ Reset all to zero</button>
+
+        <div class="banner" id="planErrBanner"></div>
       </div>
     </div>
 
@@ -744,8 +862,8 @@
   const $ = (id) => document.getElementById(id);
   // Preview = file opened directly or the sandboxed workspace viewer (no server).
   // Over http(s) this is the REAL app: an unreachable server must never fall back to demo data.
-  const PREVIEW = location.hostname === "" || !/^https?:$/.test(location.protocol) ||
-    /\barena\b/i.test(location.hostname) || new URLSearchParams(location.search).has("demo");
+  const PREVIEW = !window.NRCM && (location.hostname === "" || !/^https?:$/.test(location.protocol) ||
+    /\barena\b/i.test(location.hostname) || new URLSearchParams(location.search).has("demo"));
 
   let OFFLINE = false;
   let DATA = null;
@@ -755,6 +873,10 @@
   function badgeColor(p) { return p < 50 ? "#E53935" : (p < 75 ? "#F57C00" : "#43A047"); }
   function pctColor(p) { return p < 50 ? "#D32F2F" : (p < 75 ? "#E64A19" : "#2E7D32"); }
   function fmt(p) { return p.toFixed(2) + "%"; }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
 
   function togglePass() {
     const p = $("password");
@@ -764,18 +886,20 @@
   }
 
   function banner(el, msg, info = false) {
-    el.innerHTML = msg;
+    el.textContent = msg;
     el.classList.add("show");
     el.classList.toggle("info", info);
   }
   function clearBanner(el) { el.classList.remove("show"); }
-
-  function tickClock() {
-    const d = new Date();
-    const h = d.getHours() % 12 || 12;
-    if ($("clock")) $("clock").textContent = h + ":" + d.getMinutes().toString().padStart(2, "0");
+  // refresh errors appear on whichever tab is open (each screen has its own banner)
+  function activeErrBanner() {
+    if (!$("screenSummary").classList.contains("hidden")) return $("sumBanner");
+    if (!$("screenPlanner").classList.contains("hidden")) return $("planErrBanner");
+    return $("dashBanner");
   }
-  tickClock(); setInterval(tickClock, 30000);
+  function clearErrBanners() {
+    ["dashBanner", "sumBanner", "planErrBanner"].forEach((id) => { const el = $(id); if (el) clearBanner(el); });
+  }
 
   // ---------------------------------------------------------- offline sample
   function statBlock(present, total) {
@@ -984,7 +1108,6 @@
   function render(d) {
     if (d !== DATA) updatedAt = new Date();   // fresh fetch = new update time
     DATA = d;
-    saveSnapshot(d);
     const months = sortedMonths(d.months);
     if (!SELECTED || !months.some((m) => m.id === SELECTED)) {
       SELECTED = months.length ? months[0].id : null;   // default = latest month (Dec first)
@@ -1002,8 +1125,8 @@
 
     // month tabs (latest month first)
     $("monthTabs").innerHTML = months.map((m) => `
-      <div class="month-tab ${m.id === SELECTED ? "active" : ""}" onclick="selectMonth('${m.id}')">
-        <span class="mname">${m.label}</span>
+      <div class="month-tab ${m.id === SELECTED ? "active" : ""}" onclick="selectMonth('${esc(m.id)}')">
+        <span class="mname">${esc(m.label)}</span>
         <span class="badge" style="background:${badgeColor(m.percentage)}">${Math.round(m.percentage)}%</span>
       </div>
     `).join("");
@@ -1027,12 +1150,13 @@
                        .sort((a, b) => dateKey(b.date) - dateKey(a.date));
     $("attBody").innerHTML = rows.map((r) => `
       <tr>
-        <td><div class="d">${r.date}</div><div class="w">${r.weekday || ""}</div></td>
-        ${r.periods.map((p) => `<td><span class="${p === "P" ? "p" : (p === "A" ? "a" : "na")}">${p === "-" ? "–" : p}</span></td>`).join("")}
+        <td><div class="d">${esc(r.date)}</div><div class="w">${esc(r.weekday || "")}</div></td>
+        ${r.periods.map((p) => `<td><span class="${p === "P" ? "p" : (p === "A" ? "a" : "na")}">${p === "-" ? "–" : esc(p)}</span></td>`).join("")}
       </tr>
     `).join("");
 
     renderSummary();
+    renderPlanner();   // planner totals follow every refresh, even while it is open
   }
 
   // ---------------------------------------------------------------- summary
@@ -1088,7 +1212,7 @@
       const tint = m.percentage >= 75 ? ["#E3F2E7", "#2E7D32"]
                  : (m.percentage >= 50 ? ["#FFF0E0", "#E64A19"] : ["#FDE8E8", "#D32F2F"]);
       return `<div class="mrow">
-        <span class="mlab">${m.label}</span>
+        <span class="mlab">${esc(m.label)}</span>
         <span class="mtrack"><span class="mfill" style="width:${Math.max(3, Math.round(m.percentage))}%; background:${c}"></span></span>
         <span class="mpill" style="background:${tint[0]}; color:${tint[1]}">${Math.round(m.percentage)}%</span>
       </div>`;
@@ -1147,6 +1271,17 @@
   function savePlan() { try { localStorage.setItem("nrcm_plan", JSON.stringify(PLAN)); } catch (e) {} }
   const planKey = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
   const holName = (m, d) => HOLIDAYS[String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0")] || null;
+  const isSunday = (y, m, d) => new Date(y, m, d).getDay() === 0;
+  // past days and days already recorded on the portal cannot be planned
+  function dateLocked(y, m, d) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (new Date(y, m, d) < today) return true;
+    const text = String(d).padStart(2, "0") + "-" + String(m + 1).padStart(2, "0") + "-" + y;
+    return !!(DATA && DATA.days && DATA.days.some((r) => r.date === text));
+  }
+  // locked, holiday and Sunday dates can never be marked by any path
+  const planBlocked = (y, m, d) => dateLocked(y, m, d) || !!holName(m, d) || isSunday(y, m, d);
   const arrPresent = (a) => (a || []).reduce((s, x) => s + (x === 1 ? 1 : 0), 0);
   // keep mark arrays valid if the portal's classes-per-day changes (6 → 7 …)
   function normMarks(v) {
@@ -1157,7 +1292,10 @@
     return out;
   }
 
-  function planArr(y, m, d) { return PLAN.marks[planKey(y, m, d)] || null; }
+  function planArr(y, m, d) {
+    if (planBlocked(y, m, d)) return null;   // locked / holiday / Sunday marks never show
+    return PLAN.marks[planKey(y, m, d)] || null;
+  }
 
   function planState(y, m, d) {
     const a = planArr(y, m, d);
@@ -1170,6 +1308,7 @@
 
   // one tap-cycle on a day (state only; rendering handled by caller)
   function cycleMark(y, m, d) {
+    if (planBlocked(y, m, d)) return;
     const k = planKey(y, m, d);
     const st = planState(y, m, d);
     if (st === "present") PLAN.marks[k] = new Array(PERIODS_N).fill(0);
@@ -1177,6 +1316,7 @@
     else PLAN.marks[k] = new Array(PERIODS_N).fill(1);
   }
   function planCycle(y, m, d) {
+    if (planBlocked(y, m, d)) return;
     cycleMark(y, m, d);
     savePlan(); renderPlanner();
   }
@@ -1196,7 +1336,7 @@
   function planAll(state) {
     const y = PLAN.year, m = PLAN.month, days = new Date(y, m + 1, 0).getDate();
     const v = state === "present" ? 1 : 0;
-    for (let d = 1; d <= days; d++) if (!holName(m, d)) PLAN.marks[planKey(y, m, d)] = new Array(PERIODS_N).fill(v);
+    for (let d = 1; d <= days; d++) if (!planBlocked(y, m, d)) PLAN.marks[planKey(y, m, d)] = new Array(PERIODS_N).fill(v);
     savePlan(); renderPlanner();
   }
   function planClearMonth() {
@@ -1237,6 +1377,7 @@
   let dragSel = null;   // active slide-select across planner days (see wireLongPress)
 
   function planLongPress(y, m, d) {
+    if (planBlocked(y, m, d)) return;
     dragSel = null;   // a long-press popup cancels any slide-select in progress
     const cur = planArr(y, m, d);
     let cnt = cur ? arrPresent(cur) : PERIODS_N;
@@ -1244,6 +1385,18 @@
     pop = { y, m, d, cnt };
     renderPop();
     $("popOverlay").classList.remove("hidden");
+    // nothing is selectable while the finger that opened the popup is still down
+    const popEl = $("popOverlay");
+    popEl.classList.add("opening");
+    const doneOpening = () => {
+      setTimeout(() => popEl.classList.remove("opening"), 100);
+      document.removeEventListener("touchend", doneOpening);
+      document.removeEventListener("touchcancel", doneOpening);
+      document.removeEventListener("pointerup", doneOpening);
+    };
+    document.addEventListener("touchend", doneOpening);
+    document.addEventListener("touchcancel", doneOpening);
+    document.addEventListener("pointerup", doneOpening);
   }
   function renderPop() {
     if (!pop) return;
@@ -1278,6 +1431,7 @@
     // day the finger slides onto (each day once per slide), updating colours
     // in place; the planner re-renders once when the finger lifts.
     const applyDragCell = (el, c) => {
+      if (planBlocked(c.y, c.m, c.d)) return;   // locked / holiday / Sunday: skip completely
       cycleMark(c.y, c.m, c.d);
       savePlan();
       if (el) {
@@ -1364,7 +1518,7 @@
       const sun = new Date(y, m, d).getDay() === 0;
       const hn = holName(m, d);
       const sub = st === "mixed" ? '<span class="sub">' + arrPresent(a) + "/" + a.length + "</span>" : "";
-      html += '<div class="cell st-' + st + (sun && st === "nw" ? " sun-day" : "") + (isToday ? " today" : "") +
+      html += '<div class="cell st-' + st + (sun && st === "nw" ? " sun-day" : "") + (isToday ? " today" : "") + (dateLocked(y, m, d) ? " locked" : "") +
               '" data-y="' + y + '" data-m="' + m + '" data-d="' + d + '">' +
               '<span class="num">' + d + "</span>" + sub +
               (hn ? '<span class="hol">' + hn + '</span><i class="dot"></i>' : "") +
@@ -1382,6 +1536,8 @@
     for (const k in PLAN.marks) {
       const a = PLAN.marks[k];
       if (!a || !a.length) continue;
+      const kp = k.split("-").map(Number);
+      if (planBlocked(kp[0], kp[1] - 1, kp[2])) continue;
       tDays++; tCls += a.length;
       const p = arrPresent(a); pCls += p;
       if (p > 0) pDays++;
@@ -1455,7 +1611,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rollNo, password, remember: saveRoll })
       });
-      if (status >= 400) throw new Error("Invalid Roll Number or Password");
+      if (status === 401 || status === 403) throw new Error("Invalid Roll Number or Password");
+      if (status >= 400) throw new Error("Server error. Please try again.");
       $("password").value = "";
       if (saveRoll) {
         localStorage.setItem("nrcm_roll", rollNo);   // saved login: reopening opens straight into data
@@ -1463,7 +1620,7 @@
         localStorage.removeItem("nrcm_roll");
         localStorage.removeItem("nrcm_snapshot");
       }
-      await loadAttendance();
+      if (await loadAttendance()) show("dash");
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
         enterOffline();
@@ -1490,14 +1647,15 @@
         return;
       }
       if (status >= 400) throw new Error(j.error || "Could not load attendance.");
+      saveSnapshot(j);
       render(j);
-      show("dash");
+      return true;
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
         enterOffline();
         $("password").value = "";
         render(OFFLINE_DATA);
-        show("dash");
+        return true;   // caller decides the screen (login shows dash; a quiet refresh stays on the tab)
       } else {
         show("login");
         banner($("loginBanner"), e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance."));
@@ -1506,7 +1664,7 @@
   }
 
   async function refresh() {
-    clearBanner($("dashBanner"));
+    clearErrBanners();
     document.querySelectorAll(".topline").forEach((el) => (el.textContent = "Updating…"));
     if (OFFLINE) {
       setTimeout(() => { updatedAt = new Date(); render(OFFLINE_DATA); }, 600);
@@ -1520,6 +1678,7 @@
         return;
       }
       if (status >= 400) throw new Error(j.error || "Refresh failed.");
+      saveSnapshot(j);
       render(j);
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
@@ -1527,7 +1686,7 @@
         render(OFFLINE_DATA);
       } else {
         if (DATA) render(DATA);
-        banner($("dashBanner"), (e.backendMissing ? "Server unreachable" : (e.message || "Refresh failed.")) + " (showing last loaded data)");
+        banner(activeErrBanner(), (e.backendMissing ? "Server unreachable" : (e.message || "Refresh failed.")) + " (showing last loaded data)");
       }
     }
   }
@@ -1562,7 +1721,7 @@
       scheduleAutoRefresh();
     }, delay);
   })();
-  window.__nrcm_onAutoRefresh = (j) => { render(j); };   // pushed by the app after each auto refresh
+  window.__nrcm_onAutoRefresh = (j) => { saveSnapshot(j); render(j); };   // pushed by the app after each auto refresh
 
   function logoutConfirm() { $("logoutOverlay").classList.remove("hidden"); }
   function logoutCancel() { $("logoutOverlay").classList.add("hidden"); }
@@ -1573,6 +1732,10 @@
   async function logout() {
     if (!OFFLINE) { try { await apiJson("/api/logout", { method: "POST" }); } catch (e) {} }
     try { localStorage.removeItem("nrcm_snapshot"); } catch (e) {}   // explicit logout: no saved data to reopen into
+    try { localStorage.removeItem("nrcm_plan"); } catch (e) {}
+    PLAN.marks = {};
+    DATA = null;
+    SELECTED = null;
     show("login");
     clearBanner($("loginBanner"));
   }
@@ -1580,6 +1743,91 @@
   function enterOffline() {
     OFFLINE = true;
   }
+
+  // ---------- pull-to-refresh: sheet slides down, ring fills then spins ----------
+  function wirePullRefresh() {
+  const HOLD = 72;   // height of the open gap while loading
+  let busy = false;
+
+  ['screenDash', 'screenSummary', 'screenPlanner'].forEach((id) => {
+    const screen = $(id);
+    const box = screen.querySelector('.scroll');
+    const loader = document.createElement('div');
+    loader.className = 'pull-loader';
+    loader.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<circle class="track" cx="20" cy="20" r="17"/>' +
+      '<circle class="arc" cx="20" cy="20" r="17" pathLength="100"/>' +
+      '<path class="tick" d="M13 20.5l5 5 9-10"/></svg>';
+    screen.appendChild(loader);
+    const arc = loader.querySelector('.arc');
+    let start = null, pulling = false, pull = 0;
+
+    function move(height, smooth) {
+      box.style.transition = smooth ? 'transform .25s ease-out' : '';
+      loader.style.transition = smooth ? 'height .25s ease-out' : '';
+      box.style.transform = height ? 'translateY(' + height + 'px)' : '';
+      loader.style.top = box.offsetTop + 'px';
+      loader.style.height = height + 'px';
+    }
+
+    box.addEventListener('touchstart', (e) => {
+      start = null;
+      pulling = false;
+      pull = 0;
+      if (busy || box.scrollTop > 0 || e.touches.length > 1 || e.target.closest('.cal-grid')) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+
+    box.addEventListener('touchmove', (e) => {
+      if (!start) return;
+      const dx = e.touches[0].clientX - start.x;
+      const dy = e.touches[0].clientY - start.y;
+      if (!pulling) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (dy <= 0 || Math.abs(dx) >= dy) { start = null; return; }   // scroll or tab swipe
+        pulling = true;
+      }
+      e.preventDefault();
+      pull = Math.max(0, Math.min(dy * 0.5, 120));
+      arc.style.strokeDashoffset = 100 - Math.min(pull / HOLD, 1) * 100;
+      move(pull, false);
+    }, { passive: false });
+
+    async function release() {
+      if (!pulling) return;
+      pulling = false;
+      start = null;
+      if (pull < HOLD) { move(0, true); return; }
+      busy = true;
+      arc.style.strokeDashoffset = '';
+      loader.classList.add('loading');
+      move(HOLD, true);
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      try {
+        // at least 0.9 s so it can be seen, at most 15 s if the server never answers
+        await Promise.all([Promise.race([refresh(), wait(15000)]), wait(900)]);
+      } finally {
+        move(0, true);
+        setTimeout(() => { loader.classList.remove('loading'); busy = false; }, 250);
+      }
+    }
+    box.addEventListener('touchend', release);
+    box.addEventListener('touchcancel', release);
+  });
+  }
+  wirePullRefresh();
+
+  // ---------- Android back button (MainActivity calls window.__nrcm_back) ----------
+  window.__nrcm_back = function () {
+    if (!$("logoutOverlay").classList.contains("hidden")) { logoutCancel(); return true; }
+    if (!$("popOverlay").classList.contains("hidden")) { popClose(false); return true; }
+    if (!$("screenSummary").classList.contains("hidden") ||
+        !$("screenPlanner").classList.contains("hidden")) {
+      switchTab("attendance");
+      return true;
+    }
+    return false;
+  };
 
   // ---------------------------------------------------------------- init
   (async function init() {
@@ -1623,113 +1871,23 @@
         return;
       }
       if (status >= 400) throw new Error(j.error || "");
+      saveSnapshot(j);
       render(j);
-      show("dash");
+      if (!cached) show("dash");   // quiet check: stay on the tab the user is on
     } catch (e) {
       if (e.backendMissing && PREVIEW) {
         enterOffline();
         show("login");
       } else if (cached) {
-        banner($("dashBanner"), (e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance.")) + " (showing last loaded data)");
+        banner(activeErrBanner(), (e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance.")) + " (showing last loaded data)");
       } else {
         if (e.backendMissing) banner($("loginBanner"), "Server unreachable");
         show("login");
       }
     }
   })();
-</script>
-<!-- final patch -->
-<style>
-  /* top: cap the inset so an oversized value from the APK cannot leave a big gap */
-  .app-bar { padding-top: calc(8px + min(var(--sat), 48px)); }
-  .phone { position: fixed; inset: 0; height: auto; }
 
-  /* full width and bottom: purple stays only behind the header */
-  #screenDash .scroll, #screenSummary .scroll, #screenPlanner .scroll {
-    margin: 0; border-radius: 24px 24px 0 0; box-shadow: none;
-    padding: 12px 12px calc(88px + min(var(--sab), 48px));
-  }
-
-  /* Instagram-style tab bar */
-  .tab-bar { padding: 5px; gap: 4px; border-radius: 32px; }
-  .tab-item { height: 46px; padding: 0; justify-content: center; border-radius: 23px; }
-  .tab-item .ti, .tab-item.active .ti { background: none; width: auto; height: auto; }
-  .tab-item span:not(.ti) { display: none; }
-
-  /* sun / moon toggle */
-  #screenLogin { position: relative; }
-  .theme-toggle {
-    position: relative; width: 72px; height: 36px; flex-shrink: 0; padding: 0; cursor: pointer;
-    border-radius: 18px; border: 3px solid #fff; background: #D9DDEA;
-    box-shadow: 0 3px 10px rgba(20,20,60,.22), inset 0 2px 5px rgba(20,20,60,.25);
-  }
-  .theme-toggle .knob, .theme-toggle .ghost {
-    position: absolute; top: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
-  }
-  .theme-toggle .knob { left: 0; background: #fff; color: #3F55D6; box-shadow: 0 2px 6px rgba(20,20,60,.35); transition: transform .2s; }
-  .theme-toggle .ghost { right: 1px; color: #7B839E; }
-  .theme-toggle .moon { display: none; }
-  .theme-toggle[aria-checked="true"] { background: #6B7194; border-color: #E6E8F0; }
-  .theme-toggle[aria-checked="true"] .knob { transform: translateX(36px); }
-  .theme-toggle[aria-checked="true"] .ghost { right: auto; left: 1px; color: #B9BED6; }
-  .theme-toggle[aria-checked="true"] .knob .sun, .theme-toggle .ghost .sun { display: none; }
-  .theme-toggle[aria-checked="true"] .knob .moon, .theme-toggle .ghost .moon { display: block; }
-  .theme-toggle[aria-checked="true"] .ghost .moon { display: none; }
-  .theme-toggle[aria-checked="true"] .ghost .sun { display: block; }
-  #screenLogin > .theme-toggle { position: absolute; top: calc(12px + min(var(--sat), 48px)); right: 16px; z-index: 5; }
-
-  .tab-bar { bottom: calc(min(var(--sab), 14px) + 4px); }
-  .phone-screen .screen .scroll { touch-action: pan-y; }
-  .screen.sliding { position: absolute; inset: 0; will-change: transform; }
-  * { -webkit-tap-highlight-color: transparent; }
-  .tab-item:focus:not(:focus-visible) { outline: none; }
-  .tab-item { color: #262626; }
-  .tab-item.active { background: #EDEDED; color: #000; }
-
-  /* logout popup: centered dialog */
-  #logoutOverlay { align-items: center; padding: 28px; }
-  #logoutOverlay .pop-card {
-    max-width: 340px; border-radius: 24px; text-align: center;
-    padding: 24px 20px 18px; animation: pop-in .18s ease-out;
-  }
-  @keyframes pop-in { from { opacity: 0; transform: scale(.92); } }
-  @media (prefers-reduced-motion: reduce) { #logoutOverlay .pop-card { animation: none; } }
-  #logoutOverlay .pop-title { font-size: 19px; }
-  #logoutOverlay .pop-sub { font-size: 13px; margin: 6px 0 20px; }
-  #logoutOverlay button {
-    display: block; width: 100%; height: 50px; border: 0; border-radius: 25px;
-    font-size: 15px; font-weight: 700; cursor: pointer;
-  }
-  .lo-row { display: flex; gap: 10px; }
-  .lo-row button { flex: 1; }
-  #logoutOverlay .lo-yes { margin: 0; }
-  .lo-yes { background: #E5393F; color: #fff; }
-  .lo-no { background: #F1F3F9; color: #2B3550; }
-
-  /* dark theme */
-  html[data-theme="dark"] { color-scheme: dark; }
-  [data-theme="dark"] :is(body, .phone, .phone-screen, .login-page),
-  [data-theme="dark"] :is(#screenDash, #screenSummary, #screenPlanner) .scroll { background: #0F1118; }
-  [data-theme="dark"] :is(.login-card, .stat-card, .sum-card, .duo .box, .plan-card, .plan-legend,
-    .att-table, .att-table td, .tab-bar, .pop-card, .ring-hole, .tab-arrow, .rnd-btn) {
-    background: #1B1E29; border-color: #343949;
-  }
-  [data-theme="dark"] .att-table tr:nth-child(even) td { background: #222634; }
-  [data-theme="dark"] :is(.login-title, .fl, .check-row, .field input, .att-table td .d,
-    .month-tab .mname, .stat-card .l, .sum-card .ct, .sum-row .nm, .sum-kv .v, .ring-hole .rv,
-    .duo .box .v, .mrow .mlab, .ps-title, .ps-stat .v:not(.blue), .cal-title, .pop-title,
-    .pop-count, .tab-arrow, .rnd-btn) { color: #EDEFF7; }
-  [data-theme="dark"] .login-sub { color: #A6ADBF; }
-  [data-theme="dark"] .field input { background: #242836; border-color: #3A4053; }
-  [data-theme="dark"] .month-tab.active .mname { color: #B5A9FF; }
-  [data-theme="dark"] .tab-bar { background: #16181D; border-color: #2A2D35; }
-  [data-theme="dark"] .tab-item { color: #F2F2F2; }
-  [data-theme="dark"] .tab-item.active { background: #30333B; color: #fff; }
-  [data-theme="dark"] :is(.cell:not([class*="st-present"], [class*="st-absent"], [class*="st-holiday"], [class*="st-mixed"], .blank),
-    .pop-cancel, .pop-link.exit, .lo-no, .note-card) { background: #282D3C; color: #D5D9E8; }
-</style>
-<script>
-(function () {
+  // ---------- tab icons, theme toggles, logout popup, sliding tabs ----------
   // tab icons (outline, like Instagram)
   const icon = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const tabs = {
@@ -1844,216 +2002,6 @@
   }
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
-})();
 </script>
-<script>
-window.__nrcm_back = function () {
-  // popup open: just close it and stay on the same tab
-  if (!$('logoutOverlay').classList.contains('hidden')) { logoutCancel(); return true; }
-  if (!$('popOverlay').classList.contains('hidden')) { popClose(false); return true; }
-
-  // Summary or Planner: go straight to Attendance
-  if (!$('screenSummary').classList.contains('hidden') ||
-      !$('screenPlanner').classList.contains('hidden')) {
-    switchTab('attendance');
-    return true;
-  }
-
-  // Attendance or login page: let Android close the app
-  return false;
-};
-</script>
-<style>
-  .cell.locked { opacity: .4; cursor: default; }
-  .cell.today.st-present { background: #D9F2E0; color: #2E7D32; }
-  .cell.today.st-absent { background: #FFE1E6; color: #E53935; }
-  .cell.today.st-mixed { background: #FFE7D6; color: #C2571F; }
-  .cell.today.st-holiday { background: #FFF3D9; color: #B7791F; }
-  .scroll { overscroll-behavior-y: contain; }
-  /* only Save and Cancel cannot be selected or copied */
-  #popOverlay .pop-save,
-  #popOverlay .pop-cancel {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
-</style>
-<script>
-(function () {
-  /* ---- planner: no past or already recorded dates ---- */
-  function locked(y, m, d) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (new Date(y, m, d) < today) return true;
-    const text = String(d).padStart(2, '0') + '-' + String(m + 1).padStart(2, '0') + '-' + y;
-    return !!(DATA && DATA.days && DATA.days.some((r) => r.date === text));
-  }
-
-  const isSunday = (y, m, d) => new Date(y, m, d).getDay() === 0;
-
-  const oldRender = renderPlanner, oldCycle = planCycle, oldMark = cycleMark, oldPress = planLongPress;
-
-  window.renderPlanner = function () {
-    const all = PLAN.marks;
-    // count only marks on dates that are still open
-    PLAN.marks = Object.fromEntries(Object.entries(all).filter(([k]) => {
-      const [y, m, d] = k.split('-').map(Number);
-      return !locked(y, m - 1, d) && !holName(m - 1, d) && !isSunday(y, m - 1, d);
-    }));
-    try { oldRender(); } finally { PLAN.marks = all; }
-    document.querySelectorAll('#calGrid .cell[data-d]').forEach((c) => {
-      c.classList.toggle('locked', locked(+c.dataset.y, +c.dataset.m, +c.dataset.d));
-    });
-  };
-
-  window.cycleMark = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) oldMark(y, m, d); };   // also guards drag-select
-  window.planCycle = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) oldCycle(y, m, d); };
-  window.planLongPress = (y, m, d) => { if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) oldPress(y, m, d); };
-  window.planAll = function (state) {
-    const y = PLAN.year, m = PLAN.month, days = new Date(y, m + 1, 0).getDate();
-    for (let d = 1; d <= days; d++) {
-      if (!locked(y, m, d) && !holName(m, d) && !isSunday(y, m, d)) {
-        PLAN.marks[planKey(y, m, d)] = new Array(PERIODS_N).fill(state === 'present' ? 1 : 0);
-      }
-    }
-    savePlan();
-    renderPlanner();
-  };
-})();
-</script>
-<style>
-  .screen { position: relative; }
-  .pull-loader {
-    position: absolute; left: 0; right: 0; height: 0; overflow: hidden;
-    display: flex; align-items: center; justify-content: center; pointer-events: none;
-  }
-  .pull-loader svg { width: 40px; height: 40px; flex-shrink: 0; fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
-  .pull-loader .track { stroke: rgba(255,255,255,.25); stroke-width: 3; }
-  .pull-loader .arc { stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 20px 20px; }
-  .pull-loader .tick { stroke-width: 3; }
-  .pull-loader.loading .arc { stroke-dashoffset: 65; animation: ring-turn .8s linear infinite; }
-  .pull-loader.loading .tick { stroke-dasharray: 30; animation: tick-draw .8s ease-in-out infinite alternate; }
-  @keyframes ring-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
-  @keyframes tick-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
-</style>
-<script>
-(function () {
-  const HOLD = 72;   // height of the open gap while loading
-  let busy = false;
-
-  ['screenDash', 'screenSummary', 'screenPlanner'].forEach((id) => {
-    const screen = $(id);
-    const box = screen.querySelector('.scroll');
-    const loader = document.createElement('div');
-    loader.className = 'pull-loader';
-    loader.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<circle class="track" cx="20" cy="20" r="17"/>' +
-      '<circle class="arc" cx="20" cy="20" r="17" pathLength="100"/>' +
-      '<path class="tick" d="M13 20.5l5 5 9-10"/></svg>';
-    screen.appendChild(loader);
-    const arc = loader.querySelector('.arc');
-    let start = null, pulling = false, pull = 0;
-
-    function move(height, smooth) {
-      box.style.transition = smooth ? 'transform .25s ease-out' : '';
-      loader.style.transition = smooth ? 'height .25s ease-out' : '';
-      box.style.transform = height ? 'translateY(' + height + 'px)' : '';
-      loader.style.top = box.offsetTop + 'px';
-      loader.style.height = height + 'px';
-    }
-
-    box.addEventListener('touchstart', (e) => {
-      start = null;
-      pulling = false;
-      pull = 0;
-      if (busy || box.scrollTop > 0 || e.touches.length > 1 || e.target.closest('.cal-grid')) return;
-      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    }, { passive: true });
-
-    box.addEventListener('touchmove', (e) => {
-      if (!start) return;
-      const dx = e.touches[0].clientX - start.x;
-      const dy = e.touches[0].clientY - start.y;
-      if (!pulling) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (dy <= 0 || Math.abs(dx) >= dy) { start = null; return; }   // scroll or tab swipe
-        pulling = true;
-      }
-      e.preventDefault();
-      pull = Math.max(0, Math.min(dy * 0.5, 120));
-      arc.style.strokeDashoffset = 100 - Math.min(pull / HOLD, 1) * 100;
-      move(pull, false);
-    }, { passive: false });
-
-    async function release() {
-      if (!pulling) return;
-      pulling = false;
-      start = null;
-      if (pull < HOLD) { move(0, true); return; }
-      busy = true;
-      arc.style.strokeDashoffset = '';
-      loader.classList.add('loading');
-      move(HOLD, true);
-      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-      try {
-        // at least 0.9 s so it can be seen, at most 15 s if the server never answers
-        await Promise.all([Promise.race([refresh(), wait(15000)]), wait(900)]);
-      } finally {
-        move(0, true);
-        setTimeout(() => { loader.classList.remove('loading'); busy = false; }, 250);
-      }
-    }
-    box.addEventListener('touchend', release);
-    box.addEventListener('touchcancel', release);
-  });
-})();
-</script>
-<style>
-  #popOverlay .pop-link.exit { display: none; }
-
-  /* everything in the popup can be copied */
-  #popOverlay, #popOverlay * { -webkit-user-select: text; user-select: text; }
-
-  /* except Save and Cancel */
-  #popOverlay .pop-save, #popOverlay .pop-cancel {
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  }
-
-  /* nothing is selectable while the finger that opened the popup is still down */
-  #popOverlay.opening, #popOverlay.opening * { -webkit-user-select: none; user-select: none; }
-</style>
-<script>
-(function () {
-  const openPopup = window.planLongPress;
-  window.planLongPress = function (y, m, d) {
-    openPopup(y, m, d);
-    const pop = $('popOverlay');
-    if (pop.classList.contains('hidden')) return;   // locked day or holiday
-    pop.classList.add('opening');
-    const done = () => {
-      setTimeout(() => pop.classList.remove('opening'), 100);
-      document.removeEventListener('touchend', done);
-      document.removeEventListener('touchcancel', done);
-      document.removeEventListener('pointerup', done);
-    };
-    document.addEventListener('touchend', done);
-    document.addEventListener('touchcancel', done);
-    document.addEventListener('pointerup', done);
-  };
-})();
-</script>
-<style>
-  #calGrid, .cal-head { gap: 4px; }
-  #calGrid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .cal-head { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  #calGrid .cell { height: 50px; justify-content: center; text-align: center; padding: 0 1px; }
-  #calGrid .cell .num { line-height: 1.2; }
-  #calGrid .cell .hol {
-    display: block; width: min-content; margin: 2px auto 0;
-    font-size: min(7px, 1.7vw); line-height: 1.15; font-weight: 700;
-    text-align: center; letter-spacing: -.1px;
-  }
-  #calGrid .cell .dot { top: 4px; right: 4px; width: 4px; height: 4px; }
-</style>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ffb2844eb4fe6e',t:'MTc5ODI4NDAzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ffb2844eb4fe6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ffe8051d73a994',t:'MTc5ODI4NjIyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ffe8051d73a994',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
