@@ -580,6 +580,7 @@
   [data-theme="dark"] body.offline .topline,
   html[data-theme="dark"] body.offline .topline { background-color: #20264A; border-color: #3B4585; color: #C3C9EA; }
   html[data-theme="dark"] body.offline .topline::first-line { color: #FFFFFF; }
+  body.demo .topline { background-image: none; padding: 10px 14px; }
 </style>
 </head>
 <body>
@@ -943,35 +944,35 @@
     rollNo: "",
     semesterStart: "July 20, 2026",
     updatedAt: "just now",
-    overall: statBlock(353, 470),
+    overall: statBlock(423, 470),
     months: [
-      { id: "July-2026", label: "Jul 2026", ...statBlock(24, 60) },
-      { id: "August-2026", label: "Aug 2026", ...statBlock(70, 100) },
-      { id: "September-2026", label: "Sep 2026", ...statBlock(86, 100) },
-      { id: "October-2026", label: "Oct 2026", ...statBlock(82, 100) },
-      { id: "November-2026", label: "Nov 2026", ...statBlock(81, 100) },
-      { id: "December-2026", label: "Dec 2026", ...statBlock(10, 10) }
+      { id: "July-2026", label: "Jul 2026", ...statBlock(54, 60) },
+      { id: "August-2026", label: "Aug 2026", ...statBlock(90, 100) },
+      { id: "September-2026", label: "Sep 2026", ...statBlock(90, 100) },
+      { id: "October-2026", label: "Oct 2026", ...statBlock(90, 100) },
+      { id: "November-2026", label: "Nov 2026", ...statBlock(90, 100) },
+      { id: "December-2026", label: "Dec 2026", ...statBlock(9, 10) }
     ],
     days: [
       // July rows mirror the reference screenshot; every month matches its stat card
-      row("20-07-2026", "Mon", "AAAAAA"),
-      row("21-07-2026", "Tue", "AAAAAA"),
-      row("22-07-2026", "Wed", "AAAAAA"),
+      row("20-07-2026", "Mon", "PPPPPP"),
+      row("21-07-2026", "Tue", "PPPPPP"),
+      row("22-07-2026", "Wed", "PPPPPP"),
       row("23-07-2026", "Thu", "PPPPPP"),
-      row("25-07-2026", "Sat", "AAAAAA"),
-      row("27-07-2026", "Mon", "AAAAPA"),
+      row("25-07-2026", "Sat", "PPPPPP"),
+      row("27-07-2026", "Mon", "PPPPPP"),
       row("28-07-2026", "Tue", "PPPPPP"),
       row("29-07-2026", "Wed", "PPPPPP"),
-      row("30-07-2026", "Thu", "PPPPAP"),
+      row("30-07-2026", "Thu", "PPPPPP"),
       row("31-07-2026", "Fri", "AAAAAA"),
-      row("03-08-2026", "Mon", "APPPPP"),
-      row("04-08-2026", "Tue", "APPPAP"),
-      row("05-08-2026", "Wed", "AAAAAA"),
-      row("06-08-2026", "Thu", "APPPPP"),
-      row("07-08-2026", "Fri", "APPPPP"),
-      row("08-08-2026", "Sat", "APPPAP"),
-      row("10-08-2026", "Mon", "APPPPP"),
-      row("11-08-2026", "Tue", "AAAAAA"),
+      row("03-08-2026", "Mon", "PPPPPP"),
+      row("04-08-2026", "Tue", "PPPPPP"),
+      row("05-08-2026", "Wed", "PPPPPP"),
+      row("06-08-2026", "Thu", "PPPPPP"),
+      row("07-08-2026", "Fri", "PPPPPP"),
+      row("08-08-2026", "Sat", "PPPPPP"),
+      row("10-08-2026", "Mon", "PPPPPP"),
+      row("11-08-2026", "Tue", "PPPPPP"),
       row("12-08-2026", "Wed", "APPPPP"),
       row("13-08-2026", "Thu", "APPPAP"),
       row("14-08-2026", "Fri", "PPPPPP"),
@@ -983,7 +984,7 @@
       row("22-08-2026", "Sat", "PPPP--"),
       row("01-09-2026", "Tue", "PPPPPP"),
       row("02-09-2026", "Wed", "PPPPPP"),
-      row("03-09-2026", "Thu", "PAAAAA"),
+      row("03-09-2026", "Thu", "PPPPPA"),
       row("04-09-2026", "Fri", "PPPPPP"),
       row("05-09-2026", "Sat", "PPPPPP"),
       row("07-09-2026", "Mon", "PPPPPP"),
@@ -1000,12 +1001,12 @@
       row("19-09-2026", "Sat", "PPPP--"),
       row("01-10-2026", "Thu", "PPPPPP"),
       row("03-10-2026", "Sat", "PPPPPP"),
-      row("05-10-2026", "Mon", "PAAAAA"),
+      row("05-10-2026", "Mon", "PPPPPP"),
       row("06-10-2026", "Tue", "PPPPPP"),
       row("07-10-2026", "Wed", "PPPPPP"),
       row("08-10-2026", "Thu", "PPPPPP"),
       row("09-10-2026", "Fri", "PPPPPP"),
-      row("10-10-2026", "Sat", "AAAAPA"),
+      row("10-10-2026", "Sat", "PPPAPA"),
       row("12-10-2026", "Mon", "PPPPPP"),
       row("13-10-2026", "Tue", "PPPPAP"),
       row("14-10-2026", "Wed", "PPPPPP"),
@@ -1017,12 +1018,12 @@
       row("21-10-2026", "Wed", "PPPP--"),
       row("02-11-2026", "Mon", "PPPPPP"),
       row("03-11-2026", "Tue", "PPPPPP"),
-      row("04-11-2026", "Wed", "PAAAAA"),
+      row("04-11-2026", "Wed", "PPPPPP"),
       row("05-11-2026", "Thu", "PPPPPP"),
       row("06-11-2026", "Fri", "PPPPPP"),
-      row("07-11-2026", "Sat", "PPPPAP"),
+      row("07-11-2026", "Sat", "PPPPPP"),
       row("09-11-2026", "Mon", "PPPPPP"),
-      row("10-11-2026", "Tue", "AAAAPA"),
+      row("10-11-2026", "Tue", "PPPAPA"),
       row("11-11-2026", "Wed", "PPPPPP"),
       row("12-11-2026", "Thu", "PPPPAP"),
       row("13-11-2026", "Fri", "PPPPPP"),
@@ -1032,7 +1033,7 @@
       row("18-11-2026", "Wed", "PPPPAP"),
       row("19-11-2026", "Thu", "PPPPPP"),
       row("20-11-2026", "Fri", "PPPP--"),
-      row("01-12-2026", "Tue", "PPPPPP"),
+      row("01-12-2026", "Tue", "APPPPP"),
       row("03-12-2026", "Thu", "PPPP--")
     ]
   };
@@ -1119,9 +1120,10 @@
 
   function updatedText() {
     document.body.classList.toggle("offline", SHOW_SAVED_NOTE || SHOW_DEMO_NOTE);
+    document.body.classList.toggle("demo", SHOW_DEMO_NOTE);
     const t = updatedAt ? updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
     if (SHOW_DEMO_NOTE) {
-      return "It's demo data\nShowing sample data for preview" + (t ? " · Updated " + t : "");
+      return "It's demo data\nShowing sample data for preview";
     }
     if (SHOW_SAVED_NOTE) {
       const day = updatedAt && updatedAt.toDateString() !== new Date().toDateString()
@@ -2141,5 +2143,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a711f996b81a3d0f',t:'MTc5ODQ3NTY5Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a711f996b81a3d0f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7120148098f7e9e',t:'MTc5ODQ3NjAwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7120148098f7e9e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
