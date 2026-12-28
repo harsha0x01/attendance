@@ -556,6 +556,18 @@
   .pull-loader.loading .tick { stroke-dasharray: 30; animation: tick-draw .8s ease-in-out infinite alternate; }
   @keyframes ring-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
   @keyframes tick-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+
+  body.offline .topline {
+    white-space: pre-line; text-align: left; line-height: 1.45;
+    font-size: 12px; font-weight: 600; color: #4A5578;
+    background: #E9EDFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233F55D6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.2a5 5 0 0 1 6 0M12 20h.01M3 3l18 18'/%3E%3C/svg%3E") no-repeat 14px center / 24px;
+    border: 1px solid #C9D2FF; border-radius: 14px;
+    padding: 10px 14px 10px 50px; margin-bottom: 10px;
+  }
+  body.offline .topline::first-line { font-size: 14px; font-weight: 800; color: #27338A; }
+  [data-theme="dark"] body.offline .topline,
+  html[data-theme="dark"] body.offline .topline { background-color: #20264A; border-color: #3B4585; color: #C3C9EA; }
+  html[data-theme="dark"] body.offline .topline::first-line { color: #FFFFFF; }
 </style>
 </head>
 <body>
@@ -1081,6 +1093,7 @@
   }
   let updatedAt = null;
   let DATA_FP = null;   // fingerprint of the data behind updatedAt
+  let SHOW_SAVED_NOTE = false;   // offline with saved data on screen: the topline says so
 
   // The app cannot know when the portal changed its data — only when a fetch
   // first brings DIFFERENT data in. That fetch moment stamps updatedAt;
@@ -1091,11 +1104,22 @@
   }
 
   function updatedText() {
+    document.body.classList.toggle("offline", SHOW_SAVED_NOTE);
+    const t = updatedAt ? updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+    if (SHOW_SAVED_NOTE) {
+      const day = updatedAt && updatedAt.toDateString() !== new Date().toDateString()
+        ? updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " : "";
+      return "Turn on internet\nShowing saved data" + (t ? " · Updated " + day + t : "");
+    }
     if (!updatedAt) return "";
-    const t = updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     const fresh = Date.now() - updatedAt.getTime() < 2 * 60 * 1000;
     return "Updated " + (fresh ? "just now · " : "") + t;
   }
+  function showSavedNote() {
+    SHOW_SAVED_NOTE = true;
+    document.querySelectorAll(".topline").forEach((el) => (el.textContent = updatedText()));
+  }
+  window.addEventListener("online", () => { if (DATA) refresh(); });
   setInterval(() => {
     if (!updatedAt) return;
     document.querySelectorAll(".topline").forEach((el) => {
@@ -1115,6 +1139,7 @@
   }
 
   function render(d) {
+    if (!__fromSnapshot) SHOW_SAVED_NOTE = false;   // fresh fetched data: topline back to normal
     const fp = dataFingerprint(d);
     const dataChanged = fp !== DATA_FP;
     if (dataChanged) {
@@ -1240,6 +1265,7 @@
   function scrollTabs(dx) { $("monthTabs").scrollBy({ left: dx, behavior: "smooth" }); }
 
   function show(screen) {
+    if (screen === "login") SHOW_SAVED_NOTE = false;
     $("screenLoading").classList.toggle("hidden", screen !== "loading");
     $("screenLogin").classList.toggle("hidden", screen !== "login");
     $("screenDash").classList.toggle("hidden", screen !== "dash");
@@ -1648,6 +1674,10 @@
         $("password").value = "";
         render(OFFLINE_DATA);
         return true;   // caller decides the screen (login shows dash; a quiet refresh stays on the tab)
+      } else if (DATA) {
+        // Data is already on screen (e.g. saved snapshot): a failed network
+        // check must never bounce the user back to the login page.
+        showSavedNote();
       } else {
         show("login");
         banner($("loginBanner"), e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance."));
@@ -1677,7 +1707,8 @@
         render(OFFLINE_DATA);
       } else {
         if (DATA) render(DATA);
-        banner(activeErrBanner(), (e.backendMissing ? "Server unreachable" : (e.message || "Refresh failed.")) + " (showing last loaded data)");
+        if (e.backendMissing && DATA) showSavedNote();
+        else banner(activeErrBanner(), e.message || "Refresh failed.");
       }
     }
   }
@@ -1875,7 +1906,9 @@
         enterOffline();
         show("login");
       } else if (cached) {
-        banner(activeErrBanner(), (e.backendMissing ? "Server unreachable" : (e.message || "Could not load attendance.")) + " (showing last loaded data)");
+        // Opened with no internet: stay on the saved data (no error banner at
+        // startup) and say so at the top: "Saved data · Turn on internet".
+        showSavedNote();
       } else {
         if (e.backendMissing) banner($("loginBanner"), "Server unreachable");
         show("login");
@@ -1999,5 +2032,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a700fd24ad273f08',t:'MTc5ODI5NzU4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a700fd24ad273f08',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
