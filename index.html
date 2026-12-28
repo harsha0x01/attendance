@@ -217,11 +217,11 @@
   .rnd-btn:disabled { opacity: .35; pointer-events: none; }
   .day-peek {
     position: fixed; transform: translate(-50%, -100%); z-index: 60; pointer-events: none;
-    display: flex; gap: 4px; white-space: nowrap;
-    background: #fff; border: 1px solid #E2E6F2; border-radius: 999px; padding: 5px 8px;
+    display: flex; gap: 7px; white-space: nowrap;
+    background: #fff; border: 1px solid #E2E6F2; border-radius: 999px; padding: 9px 12px;
     box-shadow: 0 6px 18px rgba(31,38,135,.20);
   }
-  .day-peek .pk { font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 999px; }
+  .day-peek .pk { font-size: 13px; font-weight: 800; line-height: 1; padding: 5px 8px; border-radius: 999px; }
   .day-peek .pk-p { color: #1B5E20; background: #DEF5E3; }
   .day-peek .pk-a { color: #B3261E; background: #FDECEC; }
   .day-peek .pk-n { color: #8A93A6; background: #EEF1F7; }
@@ -1325,11 +1325,22 @@
   const isSunday = (y, m, d) => new Date(y, m, d).getDay() === 0;
   // semester start from the portal data, e.g. "July 16, 2026" -> {y:2026, m:6, d:16} (m 0-based)
   function semStartParts() {
-    const mm = String((DATA && DATA.semesterStart) || "").match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
-    if (!mm) return null;
-    const mi = MN_INDEX[mm[1].toLowerCase()];
-    if (mi === undefined) return null;
-    return { y: parseInt(mm[3], 10), m: mi, d: parseInt(mm[2], 10) };
+    const raw = String((DATA && DATA.semesterStart) || "").trim();
+    let mm = raw.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s*(\d{4})$/);   // "July 16, 2026" / "July 16 2026"
+    if (mm) {
+      const mi = MN_INDEX[mm[1].toLowerCase()];
+      return mi === undefined ? null : { y: parseInt(mm[3], 10), m: mi, d: parseInt(mm[2], 10) };
+    }
+    mm = raw.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);          // "16 July 2026"
+    if (mm) {
+      const mi = MN_INDEX[mm[2].toLowerCase()];
+      return mi === undefined ? null : { y: parseInt(mm[3], 10), m: mi, d: parseInt(mm[1], 10) };
+    }
+    mm = raw.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);                 // "16-07-2026"
+    if (mm) return { y: parseInt(mm[3], 10), m: parseInt(mm[2], 10) - 1, d: parseInt(mm[1], 10) };
+    mm = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);                 // "2026-07-16"
+    if (mm) return { y: parseInt(mm[1], 10), m: parseInt(mm[2], 10) - 1, d: parseInt(mm[3], 10) };
+    return null;
   }
   // planner calendar range: from the semester-start month through Dec 2029
   const planMinIdx = () => { const s = semStartParts(); return s ? s.y * 12 + s.m : 2026 * 12; };
@@ -1466,9 +1477,12 @@
       '<span class="pk ' + (p === "P" ? "pk-p" : p === "A" ? "pk-a" : "pk-n") + '">P' + (i + 1) + "</span>"
     ).join("");
     const r = cell.getBoundingClientRect();
-    peekEl.style.left = (r.left + r.width / 2) + "px";
-    peekEl.style.top = (r.top - 8) + "px";
     document.body.appendChild(peekEl);
+    const pw = peekEl.offsetWidth || 0;
+    let cx = r.left + r.width / 2;
+    cx = Math.max(pw / 2 + 8, Math.min(cx, window.innerWidth - pw / 2 - 8));   // keep the label fully on screen
+    peekEl.style.left = cx + "px";
+    peekEl.style.top = (r.top - 34) + "px";   // well above the finger
     // visible only while the finger stays down: any release hides it
     document.addEventListener("touchend", hideDayPeek);
     document.addEventListener("touchcancel", hideDayPeek);
@@ -1619,6 +1633,7 @@
     for (let i = 0; i < first; i++) html += '<div class="cell blank"></div>';
     let monthRecorded = 0;
     for (let d = 1; d <= days; d++) {
+      if (isBeforeSem(y, m, d)) { html += '<div class="cell blank"></div>'; continue; }   // calendar shows from the semester start date only
       const st = planState(y, m, d);
       const a = planArr(y, m, d);
       if (a) monthRecorded++;
@@ -2107,5 +2122,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71199542a027bbb',t:'MTc5ODQ3MTc0OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71199542a027bbb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
