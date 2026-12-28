@@ -874,10 +874,11 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
-  // Preview = file opened directly or the sandboxed workspace viewer (no server).
-  // Over http(s) this is the REAL app: an unreachable server must never fall back to demo data.
-  const PREVIEW = !window.NRCM && (location.hostname === "" || !/^https?:$/.test(location.protocol) ||
-    /\barena\b/i.test(location.hostname) || new URLSearchParams(location.search).has("demo"));
+  // Demo preview runs only outside the app — whenever the native bridge is
+  // absent (workspace file or a browser). Inside the app the bridge is always
+  // injected before the page loads, so PREVIEW is false there and the app only
+  // ever shows real portal data or the saved snapshot, never demo data.
+  const PREVIEW = !window.NRCM;
 
   let OFFLINE = false;
   let DATA = null;
@@ -1106,6 +1107,7 @@
   let updatedAt = null;
   let DATA_FP = null;   // fingerprint of the data behind updatedAt
   let SHOW_SAVED_NOTE = false;   // offline with saved data on screen: the topline says so
+  let SHOW_DEMO_NOTE = false;    // demo/preview outside the app: the topline says so
 
   // The app cannot know when the portal changed its data — only when a fetch
   // first brings DIFFERENT data in. That fetch moment stamps updatedAt;
@@ -1116,8 +1118,11 @@
   }
 
   function updatedText() {
-    document.body.classList.toggle("offline", SHOW_SAVED_NOTE);
+    document.body.classList.toggle("offline", SHOW_SAVED_NOTE || SHOW_DEMO_NOTE);
     const t = updatedAt ? updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+    if (SHOW_DEMO_NOTE) {
+      return "It's demo data\nShowing sample data for preview" + (t ? " · Updated " + t : "");
+    }
     if (SHOW_SAVED_NOTE) {
       const day = updatedAt && updatedAt.toDateString() !== new Date().toDateString()
         ? updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " : "";
@@ -1872,6 +1877,7 @@
 
   function enterOffline() {
     OFFLINE = true;
+    SHOW_DEMO_NOTE = true;
   }
 
   // ---------- pull-to-refresh: sheet slides down, ring fills then spins ----------
@@ -2135,5 +2141,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a711cd079ea47f40',t:'MTc5ODQ3Mzg2Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a711cd079ea47f40',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a711f996b81a3d0f',t:'MTc5ODQ3NTY5Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a711f996b81a3d0f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
