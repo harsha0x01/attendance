@@ -214,6 +214,18 @@
     display: flex; align-items: center; justify-content: center;
   }
   .rnd-btn:hover { background: #F4F6FC; }
+  .rnd-btn:disabled { opacity: .35; pointer-events: none; }
+  .day-peek {
+    position: fixed; transform: translate(-50%, -100%); z-index: 60; pointer-events: none;
+    display: flex; gap: 4px; white-space: nowrap;
+    background: #fff; border: 1px solid #E2E6F2; border-radius: 999px; padding: 5px 8px;
+    box-shadow: 0 6px 18px rgba(31,38,135,.20);
+  }
+  .day-peek .pk { font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 999px; }
+  .day-peek .pk-p { color: #1B5E20; background: #DEF5E3; }
+  .day-peek .pk-a { color: #B3261E; background: #FDECEC; }
+  .day-peek .pk-n { color: #8A93A6; background: #EEF1F7; }
+  [data-theme="dark"] .day-peek { background: #20264A; border-color: #3B4585; }
   .year-chip {
     background: #E8F0FE; border: 1.5px solid #BBD3FF; color: #2962FF; font-weight: 800; font-size: 13px;
     padding: 5px 24px; border-radius: 999px;
@@ -773,14 +785,14 @@
         <!-- calendar card -->
         <div class="plan-card">
           <div class="cal-year">
-            <button class="rnd-btn" onclick="planYearStep(-1)" title="Previous year">◀</button>
+            <button class="rnd-btn" id="planYearPrev" onclick="planYearStep(-1)" title="Previous year">◀</button>
             <div class="year-chip" id="planYear">2026</div>
-            <button class="rnd-btn" onclick="planYearStep(1)" title="Next year">▶</button>
+            <button class="rnd-btn" id="planYearNext" onclick="planYearStep(1)" title="Next year">▶</button>
           </div>
           <div class="cal-month">
-            <button class="rnd-btn" onclick="planMonthStep(-1)" title="Previous month">‹</button>
+            <button class="rnd-btn" id="planMonthPrev" onclick="planMonthStep(-1)" title="Previous month">‹</button>
             <div class="cal-title" id="planMonthTitle">December 2026</div>
-            <button class="rnd-btn" onclick="planMonthStep(1)" title="Next month">›</button>
+            <button class="rnd-btn" id="planMonthNext" onclick="planMonthStep(1)" title="Next month">›</button>
           </div>
           <button class="min-btn cal-min" id="calInfoBtn" onclick="toggleCalInfo()">−</button>
           <div class="cal-info" id="calInfo">
@@ -1311,6 +1323,28 @@
   const planKey = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
   const holName = (m, d) => HOLIDAYS[String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0")] || null;
   const isSunday = (y, m, d) => new Date(y, m, d).getDay() === 0;
+  // semester start from the portal data, e.g. "July 16, 2026" -> {y:2026, m:6, d:16} (m 0-based)
+  function semStartParts() {
+    const mm = String((DATA && DATA.semesterStart) || "").match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
+    if (!mm) return null;
+    const mi = MN_INDEX[mm[1].toLowerCase()];
+    if (mi === undefined) return null;
+    return { y: parseInt(mm[3], 10), m: mi, d: parseInt(mm[2], 10) };
+  }
+  // planner calendar range: from the semester-start month through Dec 2029
+  const planMinIdx = () => { const s = semStartParts(); return s ? s.y * 12 + s.m : 2026 * 12; };
+  const planMaxIdx = () => 2029 * 12 + 11;
+  function clampPlanPeriod() {
+    let idx = PLAN.year * 12 + PLAN.month;
+    const lo = planMinIdx(), hi = planMaxIdx();
+    if (idx < lo) idx = lo;
+    if (idx > hi) idx = hi;
+    PLAN.year = Math.floor(idx / 12); PLAN.month = idx % 12;
+  }
+  const isBeforeSem = (y, m, d) => {
+    const s = semStartParts();
+    return !!s && (y < s.y || (y === s.y && (m < s.m || (m === s.m && d < s.d))));
+  };
   // past days and days already recorded on the portal cannot be planned
   function dateLocked(y, m, d) {
     const today = new Date();
@@ -1319,8 +1353,8 @@
     const text = String(d).padStart(2, "0") + "-" + String(m + 1).padStart(2, "0") + "-" + y;
     return !!(DATA && DATA.days && DATA.days.some((r) => r.date === text));
   }
-  // locked, holiday and Sunday dates can never be marked by any path
-  const planBlocked = (y, m, d) => dateLocked(y, m, d) || !!holName(m, d) || isSunday(y, m, d);
+  // locked, pre-semester, holiday and Sunday dates can never be marked by any path
+  const planBlocked = (y, m, d) => dateLocked(y, m, d) || isBeforeSem(y, m, d) || !!holName(m, d) || isSunday(y, m, d);
   const arrPresent = (a) => (a || []).reduce((s, x) => s + (x === 1 ? 1 : 0), 0);
   // keep mark arrays valid if the portal's classes-per-day changes (6 → 7 …)
   function normMarks(v) {
@@ -1361,15 +1395,15 @@
   }
 
   function planYearStep(dx) {
-    const y = PLAN.year + dx;
-    if (y < 2026 || y > 2029) return;
-    PLAN.year = y; renderPlanner();
+    PLAN.year += dx;
+    clampPlanPeriod();   // never before the semester-start month, never past 2029
+    renderPlanner();
   }
   function planMonthStep(dx) {
-    let m = PLAN.month + dx, y = PLAN.year;
-    if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
-    if (y < 2026 || y > 2029) return;
-    PLAN.month = m; PLAN.year = y; renderPlanner();
+    const idx = PLAN.year * 12 + PLAN.month + dx;
+    if (idx < planMinIdx() || idx > planMaxIdx()) return;
+    PLAN.year = Math.floor(idx / 12); PLAN.month = idx % 12;
+    renderPlanner();
   }
 
   function planAll(state) {
@@ -1409,8 +1443,43 @@
   let pop = null, pressTimer = null, pressFired = false;
   let dragSel = null;   // active slide-select across planner days (see wireLongPress)
 
+  // recorded portal day? -> its periods row (for the long-press peek below)
+  function recordedRow(y, m, d) {
+    const text = String(d).padStart(2, "0") + "-" + String(m + 1).padStart(2, "0") + "-" + y;
+    const row = DATA && DATA.days ? DATA.days.find((r) => r.date === text) : null;
+    return row && (row.periods || []).some((p) => p === "P" || p === "A") ? row : null;
+  }
+  let peekEl = null;
+  function hideDayPeek() {
+    document.removeEventListener("touchend", hideDayPeek);
+    document.removeEventListener("touchcancel", hideDayPeek);
+    document.removeEventListener("pointerup", hideDayPeek);
+    if (peekEl) { peekEl.remove(); peekEl = null; }
+  }
+  function showDayPeek(y, m, d, row) {
+    hideDayPeek();
+    const cell = document.querySelector('.cell[data-y="' + y + '"][data-m="' + m + '"][data-d="' + d + '"]');
+    if (!cell) return;
+    peekEl = document.createElement("div");
+    peekEl.className = "day-peek";
+    peekEl.innerHTML = row.periods.map((p, i) =>
+      '<span class="pk ' + (p === "P" ? "pk-p" : p === "A" ? "pk-a" : "pk-n") + '">P' + (i + 1) + "</span>"
+    ).join("");
+    const r = cell.getBoundingClientRect();
+    peekEl.style.left = (r.left + r.width / 2) + "px";
+    peekEl.style.top = (r.top - 8) + "px";
+    document.body.appendChild(peekEl);
+    // visible only while the finger stays down: any release hides it
+    document.addEventListener("touchend", hideDayPeek);
+    document.addEventListener("touchcancel", hideDayPeek);
+    document.addEventListener("pointerup", hideDayPeek);
+  }
   function planLongPress(y, m, d) {
-    if (planBlocked(y, m, d)) return;
+    if (planBlocked(y, m, d)) {
+      const row = recordedRow(y, m, d);
+      if (row) showDayPeek(y, m, d, row);
+      return;
+    }
     dragSel = null;   // a long-press popup cancels any slide-select in progress
     const cur = planArr(y, m, d);
     let cnt = cur ? arrPresent(cur) : PERIODS_N;
@@ -1532,6 +1601,12 @@
   }
 
   function renderPlanner() {
+    clampPlanPeriod();   // calendar starts at the semester-start month (e.g. July 2026), ends Dec 2029
+    const pIdx = PLAN.year * 12 + PLAN.month;
+    $("planYearPrev").disabled = pIdx <= planMinIdx();
+    $("planMonthPrev").disabled = pIdx <= planMinIdx();
+    $("planYearNext").disabled = pIdx >= planMaxIdx();
+    $("planMonthNext").disabled = pIdx >= planMaxIdx();
     $("planYear").textContent = PLAN.year;
     $("planMonthTitle").textContent = MONTH_NAMES[PLAN.month] + " " + PLAN.year;
 
@@ -1551,7 +1626,7 @@
       const sun = new Date(y, m, d).getDay() === 0;
       const hn = holName(m, d);
       const sub = st === "mixed" ? '<span class="sub">' + arrPresent(a) + "/" + a.length + "</span>" : "";
-      html += '<div class="cell st-' + st + (sun && st === "nw" ? " sun-day" : "") + (isToday ? " today" : "") + (dateLocked(y, m, d) ? " locked" : "") +
+      html += '<div class="cell st-' + st + (sun && st === "nw" ? " sun-day" : "") + (isToday ? " today" : "") + (dateLocked(y, m, d) || isBeforeSem(y, m, d) ? " locked" : "") +
               '" data-y="' + y + '" data-m="' + m + '" data-d="' + d + '">' +
               '<span class="num">' + d + "</span>" + sub +
               (hn ? '<span class="hol">' + hn + '</span><i class="dot"></i>' : "") +
@@ -2032,5 +2107,5 @@
   area.addEventListener('touchend', () => finish(false));
   area.addEventListener('touchcancel', () => finish(true));
 </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71199542a027bbb',t:'MTc5ODQ3MTc0OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71199542a027bbb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
