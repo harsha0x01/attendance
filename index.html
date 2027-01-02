@@ -2069,6 +2069,8 @@
   });
   $("loginBtn").addEventListener("click", login);
   $("togglePassBtn").addEventListener("click", togglePass);
+  // keep the keyboard open: Show/Hide must not take focus from the field
+  $("togglePassBtn").addEventListener("mousedown", (e) => e.preventDefault());
   document.querySelectorAll(".logout-btn").forEach((b) => b.addEventListener("click", logoutConfirm));
   document.querySelectorAll("[data-scroll-dx]").forEach((b) =>
     b.addEventListener("click", () => scrollTabs(+b.dataset.scrollDx)));
